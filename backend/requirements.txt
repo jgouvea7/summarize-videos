@@ -1,0 +1,21 @@
+# API e Servidor
+fastapi==0.115.0
+uvicorn==0.34.0
+pydantic==2.11.9
+pydantic-settings>=2.2.0
+email-validator>=2.0.0
+python-multipart==0.0.21
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt==4.0.1
+
+# Banco de Dados
+sqlalchemy
+psycopg2-binary
+
+# Cache
+redis==5.0.1
+
+# HTTP Client (para chamar ia-service)
+httpx>=0.27.0
+reportlab==4.2.5

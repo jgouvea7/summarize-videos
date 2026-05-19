@@ -1,0 +1,124 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: summarize-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - summarize-network
+
+  db:
+    image: postgres:15-alpine
+    container_name: summarize-db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=summarize
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - summarize-network
+
+  ia-service:
+    build:
+      context: ./ia-service
+      dockerfile: Dockerfile
+    container_name: summarize-ia-service
+    volumes:
+      - ./ia-service:/app
+      - huggingface_cache:/root/.cache/huggingface
+    ports:
+      - "8001:8001"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [ gpu ]
+    environment:
+      - MODEL_NAME=mistralai/Mistral-7B-Instruct-v0.3
+      - HF_HOME=/root/.cache/huggingface
+      - WHISPER_MODEL=small
+      - DEVICE=cuda
+      - BACKEND_INTERNAL_URL=http://api:8000/api/v1
+      - INTERNAL_SERVICE_TOKEN=internal-dev-token
+    networks:
+      - summarize-network
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: summarize-api
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - IA_SERVICE_URL=http://ia-service:8001
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=summarize
+      - SECRET_KEY=your-secret-key-change-me
+      - INTERNAL_SERVICE_TOKEN=internal-dev-token
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    networks:
+      - summarize-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: summarize-frontend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+      - NODE_ENV=development
+    depends_on:
+      - api
+    networks:
+      - summarize-network
+
+volumes:
+  redis_data:
+  postgres_data:
+  huggingface_cache:
+
+
+networks:
+  summarize-network:
+    driver: bridge
