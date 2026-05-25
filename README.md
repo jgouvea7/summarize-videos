@@ -2,7 +2,7 @@
 
 API FastAPI para sumarização automática de vídeos do YouTube com cache Redis.
 
-## 🚀 Características
+## Características
 
 - **API REST** com FastAPI
 - **Cache Redis** com TTL de 5 dias
@@ -10,12 +10,12 @@ API FastAPI para sumarização automática de vídeos do YouTube com cache Redis
 - **Docker** para fácil deployment
 - **Pipeline completo**: Download → Transcrição → Tradução → Sumarização
 
-## 📋 Pré-requisitos
+## Pré-requisitos
 
 - Docker e Docker Compose
 - (Opcional) Python 3.11+ para desenvolvimento local
 
-## 🐳 Instalação e Uso com Docker
+## Instalação e Uso com Docker
 
 ### 1. Clone o repositório
 
@@ -40,7 +40,7 @@ A API estará disponível em: `http://localhost:8000`
 
 Documentação interativa: `http://localhost:8000/docs`
 
-## 📡 Endpoints da API
+## Endpoints da API
 
 ### POST `/api/v1/videos/summarize`
 Inicia o processamento de um vídeo do YouTube.
@@ -125,7 +125,7 @@ Verifica o status da API e do Redis.
 }
 ```
 
-## 🏗️ Arquitetura
+## Arquitetura
 
 ```
 ┌─────────────┐
@@ -166,7 +166,7 @@ Verifica o status da API e do Redis.
 └─────────────────────────────────┘
 ```
 
-## 🛠️ Desenvolvimento Local
+## Desenvolvimento Local
 
 ### Instalar dependências
 
@@ -193,7 +193,7 @@ export REDIS_PORT=6379
 uvicorn api.app:app --reload
 ```
 
-## 📁 Estrutura do Projeto
+## Estrutura do Projeto
 
 ```
 summarize-text/
@@ -218,7 +218,7 @@ summarize-text/
 └── requirements.txt
 ```
 
-## ⚙️ Configuração
+## Configuração
 
 As configurações podem ser ajustadas via variáveis de ambiente:
 
@@ -229,7 +229,7 @@ As configurações podem ser ajustadas via variáveis de ambiente:
 | `REDIS_DB` | `0` | Database do Redis |
 | `CACHE_TTL_DAYS` | `7` | Tempo de vida do cache em dias |
 
-## 🔄 Fluxo de Processamento
+## Fluxo de Processamento
 
 1. Cliente envia POST com URL do YouTube
 2. API extrai o ID do vídeo e verifica se já existe no cache
@@ -238,16 +238,8 @@ As configurações podem ser ajustadas via variáveis de ambiente:
 5. Cliente pode fazer polling no GET endpoint para verificar status
 6. Quando completo, status muda para "completed" e summary é preenchido
 
-## 📝 Notas
+## Notas
 
 - O processamento pode levar vários minutos dependendo do tamanho do vídeo
 - Vídeos são automaticamente removidos do cache após 7 dias
 - O cache persiste mesmo após reiniciar os containers Docker
-
-## 🤝 Contribuições
-
-Sugestões e melhorias são bem-vindas!
-
-## 📄 Licença
-
-Projeto desenvolvido para fins educacionais e de pesquisa.
