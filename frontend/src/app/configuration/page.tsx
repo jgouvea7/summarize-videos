@@ -19,7 +19,6 @@ import {
     Lock,
     Smartphone,
     Bell,
-    Sparkles,
     Download,
     Trash2,
     Loader2,
@@ -82,7 +81,6 @@ export default function AccountPage() {
     const [editingField, setEditingField] = useState<string | null>(null);
 
     const [prefTheme, setPrefTheme] = useState<"claro" | "escuro" | "sistema">("sistema");
-    const [prefLanguage, setPrefLanguage] = useState("pt-BR");
     const { preferences, updatePreferences } = useUserPreferences();
 
     const [isChangingPassword, setIsChangingPassword] = useState(false);

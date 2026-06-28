@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { AlertCircle, CheckCircle2, ChevronLeft, HelpCircle, Loader2, Play, RefreshCw, XCircle, Award, Trophy, Frown, Check, X } from "lucide-react";
+import { AlertCircle, ChevronLeft, Loader2, RefreshCw, Award, Trophy, Frown, Check, X } from "lucide-react";
 import { AuthGuard } from "@/features/auth";
 import { QuizAnswerItem, QuizQuestion, QuizSubmitResponse, Video, VideoService } from "@/config/api";
 import { useToast } from "@/shared/hooks/useToast";
-import { BaseCard, Button } from "@/shared/components/ui";
+import { Button } from "@/shared/components/ui";
 
 type QuizState = "loading" | "playing" | "submitting" | "finished";
 
@@ -49,8 +49,32 @@ export default function QuizPlayerPage() {
     }, [safeVideoId, showToast]);
 
     useEffect(() => {
-        startQuiz();
-    }, [startQuiz]);
+        if (!safeVideoId) return;
+
+        let mounted = true;
+        (async () => {
+            try {
+                const [videoData, attemptData] = await Promise.all([
+                    VideoService.get(safeVideoId),
+                    VideoService.startQuizAttempt(safeVideoId)
+                ]);
+                if (!mounted) return;
+                setVideo(videoData);
+                setQuestions(attemptData.questions);
+                setAttemptId(attemptData.attempt_id);
+                setCurrentIndex(0);
+                setAnswers([]);
+                setState("playing");
+            } catch (error) {
+                if (!mounted) return;
+                console.error("Failed to start quiz:", error);
+                showToast("Não foi possível carregar o quiz.", "error");
+                setState("finished");
+            }
+        })();
+
+        return () => { mounted = false; };
+    }, [safeVideoId, showToast]);
 
     const handleAnswer = (userAnswer: boolean) => {
         if (state !== "playing") return;
@@ -92,13 +116,6 @@ export default function QuizPlayerPage() {
         if (result.result === "excellent") return "Excelente!";
         if (result.result === "approved") return "Aprovado!";
         return "Precisa melhorar";
-    };
-
-    const getResultColorClass = () => {
-        if (!result) return "";
-        if (result.result === "excellent") return "text-yellow-600";
-        if (result.result === "approved") return "text-emerald-600";
-        return "text-red-600";
     };
 
     if (state === "loading") {

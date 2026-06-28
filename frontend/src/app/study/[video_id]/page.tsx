@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, CheckCircle2, ChevronLeft, HelpCircle, Loader2, Play, RotateCcw, Sparkles } from "lucide-react";
+import { BookOpen, ChevronLeft, HelpCircle, Loader2, Play, RotateCcw, Sparkles } from "lucide-react";
 import { AuthGuard } from "@/features/auth";
 import { StudyGenerationStatus, StudyItem, Video, VideoService } from "@/config/api";
 import { useToast } from "@/shared/hooks/useToast";
-import { BaseCard, Button } from "@/shared/components/ui";
+import { Button } from "@/shared/components/ui";
 
 export default function StudyHubPage() {
     const params = useParams<{ video_id: string }>();

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, RotateCcw, AlertTriangle, Calendar, ShieldAlert, Clock, Play, Zap, Search } from "lucide-react";
+import { Trash2, RotateCcw, Calendar, ShieldAlert, Clock, Play, Zap, Search } from "lucide-react";
 import { Video, VideoService } from "@/config/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { format } from "date-fns";

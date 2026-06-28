@@ -16,7 +16,6 @@ import {
   Info,
   GraduationCap,
   RefreshCw,
-  Plus,
   Flame,
   Calendar,
   CheckCircle2

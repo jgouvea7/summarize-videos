@@ -4,18 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { AlertCircle, BookOpen, Calendar, Clock, Loader2, Play, RefreshCw, Search, Zap } from "lucide-react";
+import { BookOpen, Calendar, Loader2, Search } from "lucide-react";
 import { AuthGuard } from "@/features/auth";
 import { StudyGenerationStatus, StudyItem, VideoService } from "@/config/api";
-import { BaseCard, Button } from "@/shared/components/ui";
+import { Button } from "@/shared/components/ui";
 import { useToast } from "@/shared/hooks/useToast";
-
-const STUDY_STAGE_LABELS: Record<string, string> = {
-    pending: "Pendente",
-    generating: "Gerando",
-    completed: "Pronto",
-    failed: "Falha",
-};
 
 export default function EstudosPage() {
     const router = useRouter();

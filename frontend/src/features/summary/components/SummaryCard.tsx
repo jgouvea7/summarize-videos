@@ -12,7 +12,6 @@ interface SummaryCardProps {
 
 export function SummaryCard({ video, onClick, onDelete }: SummaryCardProps) {
     const thumbnailUrl = `https://img.youtube.com/vi/${video.id}/hqdefault.jpg`;
-    const economyPercent = 85;
     const timeSavedMin = Math.floor(video.duration / 60 * 0.85);
 
     return (

@@ -25,23 +25,25 @@ export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
     const { showToast } = useToast();
 
     useEffect(() => {
-        if (!isAuthenticated) {
-            setPreferences(defaultPreferences);
-            setIsLoading(false);
-            return;
-        }
-
         let isMounted = true;
-        AuthService.getPreferences()
-            .then((data) => {
-                if (isMounted) setPreferences(data);
-            })
-            .catch((err) => {
-                console.error("Failed to load preferences:", err);
-            })
-            .finally(() => {
+
+        const load = async () => {
+            if (!isAuthenticated) {
                 if (isMounted) setIsLoading(false);
-            });
+                return;
+            }
+
+            try {
+                const data = await AuthService.getPreferences();
+                if (isMounted) setPreferences(data);
+            } catch (err) {
+                console.error("Failed to load preferences:", err);
+            } finally {
+                if (isMounted) setIsLoading(false);
+            }
+        };
+
+        load();
 
         return () => {
             isMounted = false;

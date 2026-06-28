@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, CheckCircle2, ChevronLeft, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { AuthGuard } from "@/features/auth";
 import { Flashcard, Video, VideoService } from "@/config/api";
 import { useToast } from "@/shared/hooks/useToast";
-import { BaseCard, Button } from "@/shared/components/ui";
+import { Button } from "@/shared/components/ui";
 
 export default function FlashcardViewerPage() {
     const params = useParams<{ video_id: string }>();
