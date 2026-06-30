@@ -3,36 +3,39 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-    LayoutDashboard,
-    FileText,
+    LayoutGrid,
+    BookOpen,
+    Swords,
     Trash2,
     LogOut,
     Settings,
-    Video,
-    PanelLeft,
-    GraduationCap,
-    CreditCard,
+    ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
-export function Sidebar({ isCollapsed, setIsCollapsed }: { isCollapsed: boolean; setIsCollapsed: (val: boolean) => void }) {
+export function Sidebar() {
     const pathname = usePathname();
     const { logout, user } = useAuth();
     const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
     const accountMenuRef = useRef<HTMLDivElement>(null);
 
     const menuItems = [
-        { icon: LayoutDashboard, label: "Painel", href: "/" },
-        { icon: FileText, label: "Meus Resumos", href: "/resume" },
-        { icon: GraduationCap, label: "Estudos", href: "/study" },
-        { icon: Trash2, label: "Lixeira", href: "/trash" },
+        { icon: LayoutGrid, label: "HUD", href: "/" },
+        { icon: BookOpen, label: "INVENTARIO", href: "/resume" },
+        { icon: Swords, label: "MISSOES", href: "/study" },
+        { icon: Trash2, label: "ABISMO", href: "/trash" },
     ];
 
-    const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || user?.full_name || "Usuário";
-    const initials = (displayName || "U").split(" ").filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "U";
+    const displayName = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || user?.full_name || "HERÓI";
+    const initials = (displayName || "H").split(" ").filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "H";
+
+    const level = user?.level ?? 1;
+    const totalXp = user?.xp ?? 0;
+    const xpMax = level * 100;
+    const xpCurrent = totalXp - (level - 1) * 100;
+    const xpPercent = Math.min(100, (xpCurrent / xpMax) * 100);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -44,48 +47,69 @@ export function Sidebar({ isCollapsed, setIsCollapsed }: { isCollapsed: boolean;
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const ICON_SIZE = 20;
-    const STROKE_WIDTH = 1.5;
+    const ICON_SIZE = 18;
+
+    const totalBlocks = 10;
+    const filledBlocks = Math.round((xpCurrent / xpMax) * totalBlocks);
+    const xpBlocks = Array.from({ length: totalBlocks }, (_, i) => i < filledBlocks);
 
     return (
-        <aside
-            className={cn(
-                "fixed left-0 top-0 h-screen bg-white border-r border-slate-200/60 z-40 flex flex-col transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
-                isCollapsed ? "w-[72px]" : "w-[260px]"
-            )}
-        >
-            <div className="px-6 py-6 flex items-center justify-between border-b border-slate-100/50">
-                <AnimatePresence mode="wait">
-                    {!isCollapsed && (
-                        <motion.div
-                            initial={{ opacity: 0, x: -8 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -8 }}
-                            className="flex items-center gap-3 overflow-hidden whitespace-nowrap"
-                        >
-                            <div className="size-8 bg-[#2f2a84] rounded-lg flex items-center justify-center shrink-0 shadow-sm">
-                                <Video className="size-4.5 text-white" strokeWidth={2} />
-                            </div>
-                            <span className="font-bold text-lg tracking-tight text-slate-900">
-                                Summarize<span className="text-accent">.</span>
-                            </span>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-                <button
-                    onClick={() => setIsCollapsed(!isCollapsed)}
-                    className="p-1.5 rounded-lg transition-all text-slate-400 hover:text-slate-900 hover:bg-slate-50 shrink-0"
-                >
-                    <motion.div
-                        animate={{ rotate: isCollapsed ? 180 : 0 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                    >
-                        <PanelLeft className="size-4.5" strokeWidth={STROKE_WIDTH} />
-                    </motion.div>
-                </button>
+        <aside className="fixed left-0 top-0 h-screen w-[260px] bg-white border-r-3 border-[#1a1a2e] z-40 flex flex-col">
+            {/* Logo */}
+            <div className="flex items-center gap-3 px-5 py-5 border-b-3 border-[#1a1a2e] bg-[#0055ff]">
+                <div className="size-9 bg-white border-2 border-[#1a1a2e] flex items-center justify-center shrink-0">
+                    <BookOpen className="size-5 text-[#0055ff]" strokeWidth={2} />
+                </div>
+                <div className="flex items-baseline gap-1">
+                    <span className="text-white font-['Press_Start_2P'] text-[10px] tracking-normal leading-tight">
+                        GRIMOIRE
+                    </span>
+                    <span className="text-[#ffcc00] text-[8px]">&#9733;</span>
+                </div>
             </div>
 
-            <nav className="flex-1 px-3 py-8 space-y-1.5 overflow-y-auto custom-scrollbar">
+            {/* Player Status */}
+            <div className="pixel-border-sm mx-3 mt-4 bg-white">
+                <div className="bg-[#1a1a2e] px-3 py-1.5">
+                    <span className="text-white font-['Press_Start_2P'] text-[8px] tracking-normal">
+                        PLAYER STATUS
+                    </span>
+                </div>
+                <div className="p-3 space-y-3">
+                    <div className="flex items-center gap-3">
+                        <div className="size-10 bg-[#0055ff] border-2 border-[#1a1a2e] flex items-center justify-center text-white font-['Press_Start_2P'] text-[12px]">
+                            {initials}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-[10px] font-semibold text-[#1a1a2e] truncate leading-tight font-['Press_Start_2P']">{displayName}</p>
+                            <p className="text-[8px] text-[#888888] truncate mt-0.5 font-['VT323']">{user?.email}</p>
+                        </div>
+                    </div>
+                    <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                            <span className="font-['Press_Start_2P'] text-[7px] text-[#888888]">Lv.{level}</span>
+                            <span className="font-['Press_Start_2P'] text-[7px] text-[#0055ff]">EXP {xpCurrent}/{xpMax}</span>
+                        </div>
+                        <div className="flex gap-1">
+                            {xpBlocks.map((filled, i) => (
+                                <div
+                                    key={i}
+                                    className={cn(
+                                        "h-4 flex-1 border-2 border-[#1a1a2e]",
+                                        filled ? "bg-[#0055ff]" : "bg-white"
+                                    )}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Navigation - RPG Menu */}
+            <nav className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4 space-y-1.5">
+                <div className="px-3 py-1 mb-2">
+                    <span className="font-['Press_Start_2P'] text-[7px] text-[#888888] tracking-normal">MENU</span>
+                </div>
                 {menuItems.map((item) => {
                     const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
                     return (
@@ -93,101 +117,64 @@ export function Sidebar({ isCollapsed, setIsCollapsed }: { isCollapsed: boolean;
                             key={item.href}
                             href={item.href}
                             className={cn(
-                                "flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all duration-200 group relative",
-                                isActive ? "text-slate-950 font-semibold" : "text-slate-500 hover:bg-slate-50/60 hover:text-slate-900"
+                                "flex items-center gap-3 px-3 py-2.5 transition-all duration-75 group relative border-2",
+                                isActive
+                                    ? "bg-[#0055ff] text-white border-[#1a1a2e]"
+                                    : "bg-white text-[#888888] border-white hover:border-[#1a1a2e] hover:bg-[#e8f4f8]"
                             )}
                         >
+                            <item.icon
+                                size={ICON_SIZE}
+                                strokeWidth={2}
+                                className={cn(
+                                    "shrink-0",
+                                    isActive ? "text-white" : "text-[#888888] group-hover:text-[#1a1a2e]"
+                                )}
+                            />
+                            <span className="text-[10px] leading-none font-['Press_Start_2P'] tracking-normal">
+                                {item.label}
+                            </span>
                             {isActive && (
-                                <motion.div
-                                    layoutId="sidebar-active"
-                                    className="absolute inset-0 bg-[#2f2a84]/5 border border-[#2f2a84]/10 rounded-xl"
-                                    transition={{ type: "spring", bounce: 0, duration: 0.4 }}
-                                />
-                            )}
-                            <item.icon className={cn(
-                                "shrink-0 relative z-10 transition-colors",
-                                isActive ? "text-[#2f2a84]" : "text-slate-400 group-hover:text-slate-600"
-                            )} size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />
-                            {!isCollapsed && (
-                                <span className="text-[14px] leading-none relative z-10 tracking-tight">
-                                    {item.label}
-                                </span>
+                                <ChevronRight size={12} className="ml-auto text-white" />
                             )}
                         </Link>
                     );
                 })}
             </nav>
 
-            <div className="p-4 relative" ref={accountMenuRef}>
-                <Link
-                    href="/plan"
-                    className={cn(
-                        "mb-3 flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all duration-200 group relative",
-                        pathname === "/plan" || pathname.startsWith("/plan/")
-                            ? "text-slate-950 font-semibold border-slate-200/60 bg-slate-50"
-                            : "text-slate-500 hover:bg-slate-50/60 hover:text-slate-900"
-                    )}
-                >
-                    <CreditCard
-                        className={cn(
-                            "shrink-0 transition-colors",
-                            pathname === "/plan" || pathname.startsWith("/plan/")
-                                ? "text-[#2f2a84]"
-                                : "text-slate-400 group-hover:text-slate-600"
-                        )}
-                        size={ICON_SIZE}
-                        strokeWidth={STROKE_WIDTH}
-                    />
-                    {!isCollapsed && <span className="text-[14px] leading-none tracking-tight">Assinatura</span>}
-                </Link>
+            {/* Bottom section */}
+            <div className="px-3 pb-4 space-y-1.5" ref={accountMenuRef}>
+                <div className="border-t-2 border-[#1a1a2e] pt-3 mb-2" />
 
-                <AnimatePresence>
-                    {isAccountMenuOpen && (
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.98, y: 8 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.98, y: 8 }}
-                            className={cn(
-                                "absolute z-50 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 mb-3",
-                                isCollapsed ? "left-[76px] bottom-0 w-56" : "left-[calc(100%+8px)] bottom-0 w-60"
-                            )}
+                {isAccountMenuOpen && (
+                    <div className="bg-white border-2 border-[#1a1a2e] p-1.5 mb-2">
+                        <Link
+                            href="/configuration"
+                            onClick={() => setIsAccountMenuOpen(false)}
+                            className="flex items-center gap-3 px-3 py-2 text-[#1a1a2e] hover:bg-[#e8f4f8] border-2 border-transparent hover:border-[#1a1a2e] transition-all text-[10px] font-['Press_Start_2P']"
                         >
-                            <Link
-                                href="/configuration"
-                                onClick={() => setIsAccountMenuOpen(false)}
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all text-sm font-medium"
-                            >
-                                <Settings size={18} strokeWidth={STROKE_WIDTH} />
-                                <span>Configurações</span>
-                            </Link>
-                            <div className="h-px bg-slate-100 my-1.5 mx-2" />
-                            <button
-                                onClick={() => { setIsAccountMenuOpen(false); logout(); }}
-                                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-rose-500 hover:text-rose-600 hover:bg-rose-50/50 transition-all text-sm font-medium"
-                            >
-                                <LogOut size={18} strokeWidth={STROKE_WIDTH} />
-                                <span>Sair da conta</span>
-                            </button>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                            <Settings size={14} strokeWidth={2} />
+                            <span>OPCOES</span>
+                        </Link>
+                        <div className="h-0.5 bg-[#1a1a2e] my-1.5 mx-2" />
+                        <button
+                            onClick={() => { setIsAccountMenuOpen(false); logout(); }}
+                            className="w-full flex items-center gap-3 px-3 py-2 text-[#ff0044] hover:bg-[#e8f4f8] border-2 border-transparent hover:border-[#ff0044] transition-all text-[10px] font-['Press_Start_2P']"
+                        >
+                            <LogOut size={14} strokeWidth={2} />
+                            <span>QUIT</span>
+                        </button>
+                    </div>
+                )}
 
                 <button
                     onClick={() => setIsAccountMenuOpen(!isAccountMenuOpen)}
-                    className={cn(
-                        "w-full flex items-center gap-3 p-2.5 rounded-2xl transition-all hover:bg-slate-50 active:scale-[0.98]",
-                        isCollapsed ? "justify-center" : "bg-slate-50/40"
-                    )}
+                    className="w-full flex items-center gap-3 p-2.5 border-2 border-white bg-white hover:border-[#1a1a2e] hover:bg-[#e8f4f8] transition-all"
                 >
-                    <div className="size-9 rounded-xl bg-[#2f2a84] text-white flex items-center justify-center font-bold text-[13px] shrink-0 shadow-sm">
-                        {initials}
+                    <div className="size-8 bg-white border-2 border-[#1a1a2e] flex items-center justify-center">
+                        <Settings size={14} strokeWidth={2} className="text-[#888888]" />
                     </div>
-                    {!isCollapsed && (
-                        <div className="min-w-0 flex-1 text-left overflow-hidden">
-                            <p className="text-[14px] font-semibold text-slate-900 truncate leading-tight">{displayName}</p>
-                            <p className="text-[11px] text-slate-500 truncate leading-tight mt-0.5">{user?.email}</p>
-                        </div>
-                    )}
+                    <span className="text-[9px] font-['Press_Start_2P'] text-[#888888] tracking-normal">OPCOES</span>
                 </button>
             </div>
         </aside>

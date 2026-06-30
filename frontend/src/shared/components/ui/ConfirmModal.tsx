@@ -20,7 +20,7 @@ export function ConfirmModal({
     title,
     message,
     confirmText,
-    cancelText = "Cancelar",
+    cancelText = "CANCELAR",
     variant = "primary"
 }: ConfirmModalProps) {
     return (
@@ -32,7 +32,7 @@ export function ConfirmModal({
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={onClose}
-                        className="fixed inset-0 w-screen h-screen bg-black/30 backdrop-blur-sm z-50"
+                        className="fixed inset-0 w-screen h-screen bg-black/40 z-50"
                     />
 
                     <motion.div
@@ -41,29 +41,29 @@ export function ConfirmModal({
                         exit={{ opacity: 0, scale: 0.95, y: 20 }}
                         className="fixed left-1/2 top-1/2 z-[110] w-full max-w-md -translate-x-1/2 -translate-y-1/2 p-4"
                     >
-                        <div className="relative overflow-hidden max-w-md w-full rounded-2xl bg-white border border-gray-200 shadow-xl p-6 space-y-4">
+                        <div className="bg-white border-3 border-[#1a1a2e] shadow-[5px_5px_0_#1a1a2e] p-6 space-y-5">
                             <div className="flex items-center justify-between">
                                 <div className={cn(
-                                    "size-12 rounded-2xl flex items-center justify-center shadow-sm",
+                                    "size-12 border-2 border-[#1a1a2e] flex items-center justify-center",
                                     variant === "danger"
-                                        ? "bg-red-50 text-red-500 shadow-red-500/10"
-                                        : "bg-accent/10 text-accent shadow-accent/10"
+                                        ? "bg-[#ff0044] text-white"
+                                        : "bg-[#0066ff] text-white"
                                 )}>
-                                    {variant === "danger" ? <AlertCircle className="size-6" /> : <RotateCcw className="size-6" />}
+                                    {variant === "danger" ? <AlertCircle className="size-6" strokeWidth={2.5} /> : <RotateCcw className="size-6" strokeWidth={2.5} />}
                                 </div>
                                 <button
                                     onClick={onClose}
-                                    className="p-2 text-gray-400 hover:text-gray-900 transition-colors duration-150 ease-out"
+                                    className="p-2 text-[#888888] hover:text-[#1a1a2e] transition-colors"
                                 >
-                                    <X className="size-6" />
+                                    <X className="size-6" strokeWidth={3} />
                                 </button>
                             </div>
 
                             <div className="space-y-2">
-                                <h3 className="text-xl font-bold tracking-tight text-gray-900">
+                                <h3 className="font-['Press_Start_2P'] text-[9px] text-[#1a1a2e] tracking-normal">
                                     {title}
                                 </h3>
-                                <p className="text-gray-500 text-sm leading-relaxed font-medium">
+                                <p className="font-['VT323'] text-xl text-[#888888] leading-tight">
                                     {message}
                                 </p>
                             </div>
@@ -72,17 +72,17 @@ export function ConfirmModal({
                                 <button
                                     onClick={onConfirm}
                                     className={cn(
-                                        "h-10 px-5 rounded-xl font-black uppercase tracking-widest text-[11px] transition-colors duration-150 ease-out whitespace-nowrap",
+                                        "h-10 px-5 font-['Press_Start_2P'] text-[8px] tracking-normal transition-all border-2 border-[#1a1a2e] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none",
                                         variant === "danger"
-                                            ? "bg-red-500 text-white hover:bg-red-600"
-                                            : "bg-accent text-white hover:bg-indigo-600"
+                                            ? "bg-[#ff0044] text-white shadow-[2px_2px_0_#1a1a2e] hover:bg-[#ff0044]/90"
+                                            : "bg-[#0066ff] text-white shadow-[2px_2px_0_#1a1a2e] hover:bg-[#0066ff]/90"
                                     )}
                                 >
                                     {confirmText}
                                 </button>
                                 <button
                                     onClick={onClose}
-                                    className="h-10 px-5 rounded-xl font-black uppercase tracking-widest text-[11px] bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors duration-150 ease-out whitespace-nowrap"
+                                    className="h-10 px-5 font-['Press_Start_2P'] text-[8px] tracking-normal bg-white text-[#1a1a2e] border-2 border-[#1a1a2e] hover:bg-[#e8f4f8] transition-all"
                                 >
                                     {cancelText}
                                 </button>

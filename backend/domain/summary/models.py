@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Float, DateTime, ForeignKey, Integer, Boolean
+from sqlalchemy import Column, String, Float, DateTime, ForeignKey, Integer, Boolean, Index
 from sqlalchemy.orm import relationship
 from core.database_base import Base
 from datetime import datetime
@@ -8,15 +8,19 @@ from datetime import datetime
 class Video(Base):
     __tablename__ = "videos"
 
-    id = Column(String, primary_key=True, index=True)
+    id = Column(String, primary_key=True)
     title = Column(String, nullable=False)
     duration = Column(Float, nullable=False)
     summary = Column(String, nullable=False)
     status = Column(String, nullable=False)
     progress = Column(Integer, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     deleted_at = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        Index("ix_videos_user_id_deleted_at", "user_id", "deleted_at"),
+    )
 
     owner = relationship("User", back_populates="videos")
 
@@ -63,7 +67,7 @@ class Video(Base):
 class Flashcard(Base):
     __tablename__ = "flashcards"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     video_id = Column(
         String,
         ForeignKey("videos.id", ondelete="CASCADE"),
@@ -74,6 +78,10 @@ class Flashcard(Base):
     answer = Column(String, nullable=False)
     viewed = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    __table_args__ = (
+        Index("ix_flashcards_video_id_viewed", "video_id", "viewed"),
+    )
 
     video = relationship("Video", back_populates="flashcards")
 
@@ -118,7 +126,7 @@ class VideoFlashcardStatus(Base):
 class QuizQuestion(Base):
     __tablename__ = "quiz_questions"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     video_id = Column(
         String,
         ForeignKey("videos.id", ondelete="CASCADE"),
@@ -136,18 +144,22 @@ class QuizQuestion(Base):
 class QuizAttempt(Base):
     __tablename__ = "quiz_attempts"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     video_id = Column(
         String,
         ForeignKey("videos.id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     score_percentage = Column(Integer, nullable=False, default=0)
     correct_count = Column(Integer, default=0)
     incorrect_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    __table_args__ = (
+        Index("ix_quiz_attempts_video_id_user_id", "video_id", "user_id"),
+    )
 
     video = relationship("Video", back_populates="quiz_attempts")
     answers = relationship(
@@ -160,7 +172,7 @@ class QuizAttempt(Base):
 class QuizAttemptAnswer(Base):
     __tablename__ = "quiz_attempt_answers"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     quiz_attempt_id = Column(
         Integer,
         ForeignKey("quiz_attempts.id", ondelete="CASCADE"),

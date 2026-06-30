@@ -1,40 +1,55 @@
+"use client";
+
 import { ButtonHTMLAttributes, forwardRef } from "react";
 import { cn } from "@/lib/utils";
+import { LucideIcon } from "lucide-react";
 
-type ButtonVariant = "primary" | "secondary" | "outline" | "danger";
-type ButtonSize = "sm" | "md" | "lg";
+type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "gradient";
+type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const variantClasses: Record<ButtonVariant, string> = {
-    primary: "bg-brand-gradient text-[#f3f1ff] shadow-lg shadow-[#1c1a48]/20 hover:brightness-105 hover:scale-[1.02] active:brightness-95 active:scale-[0.98] transition-all duration-200",
-    secondary: "bg-slate-50 text-slate-900 border border-slate-200 hover:bg-slate-100",
-    outline: "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300",
-    danger: "bg-red-500 text-white hover:bg-red-600 shadow-sm",
+    primary: "pixel-btn pixel-btn-primary",
+    secondary: "pixel-btn pixel-btn-secondary",
+    outline: "pixel-btn pixel-btn-outline",
+    ghost: "bg-transparent text-[#1a1a2e] border-2 border-transparent hover:border-[#1a1a2e] hover:bg-[#e8f4f8]",
+    danger: "pixel-btn !bg-[#ff0044] !text-white pixel-btn-primary",
+    gradient: "pixel-btn pixel-btn-primary",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-    sm: "h-9 px-3.5 rounded-lg text-[13px]",
-    md: "h-10.5 px-4.5 rounded-xl text-[14px]",
-    lg: "h-12 px-6 rounded-xl text-[15px]",
+    xs: "px-3 py-2 text-[8px] gap-1",
+    sm: "px-4 py-2.5 text-[9px] gap-1.5",
+    md: "px-5 py-3 text-[10px] gap-2",
+    lg: "px-7 py-4 text-[11px] gap-2.5",
+    xl: "px-10 py-5 text-[12px] gap-3",
 };
 
-export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & {
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
     variant?: ButtonVariant;
     size?: ButtonSize;
-}>(
-    ({ className, variant = "primary", size = "md", ...props }, ref) => (
-        <button
-            ref={ref}
-            className={cn(
-                "inline-flex items-center justify-center gap-2 font-semibold tracking-tight",
-                "transition-all duration-200 ease-in-out active:scale-[0.98]",
-                "disabled:opacity-60 disabled:cursor-not-allowed",
-                variantClasses[variant],
-                sizeClasses[size],
-                className
-            )}
-            {...props}
-        />
-    )
+    icon?: LucideIcon;
+    iconPosition?: "left" | "right";
+};
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+    ({ className, variant = "primary", size = "md", icon: Icon, iconPosition = "left", children, ...props }, ref) => {
+        return (
+            <button
+                ref={ref}
+                className={cn(
+                    variantClasses[variant],
+                    sizeClasses[size],
+                    "disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-[3px_3px_0_#1a1a2e]",
+                    className
+                )}
+                {...props}
+            >
+                {Icon && iconPosition === "left" && <Icon size={size === "xs" ? 12 : size === "sm" ? 13 : size === "md" ? 14 : size === "lg" ? 16 : 18} strokeWidth={2.5} />}
+                {children}
+                {Icon && iconPosition === "right" && <Icon size={size === "xs" ? 12 : size === "sm" ? 13 : size === "md" ? 14 : size === "lg" ? 16 : 18} strokeWidth={2.5} />}
+            </button>
+        );
+    }
 );
 
 Button.displayName = "Button";

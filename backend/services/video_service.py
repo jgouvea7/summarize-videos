@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
 from urllib.parse import urlparse, parse_qs
 from sqlalchemy.orm import Session
@@ -35,11 +35,11 @@ class VideoService:
     def get_video_by_id(self, video_id: str) -> Optional[VideoModel]:
         return self.db.query(VideoModel).filter(VideoModel.id == video_id).first()
 
-    def get_all_videos(self, user_id: Optional[int] = None) -> List[VideoModel]:
+    def get_all_videos(self, user_id: Optional[int] = None, page: int = 1, page_size: int = 20) -> List[VideoModel]:
         query = self.db.query(VideoModel)
         if user_id:
             query = query.filter(VideoModel.user_id == user_id)
-        return query.all()
+        return query.offset((page - 1) * page_size).limit(page_size).all()
 
     def delete_video_by_id(self, video_id: str, user_id: Optional[int] = None) -> bool:
         video = self.get_video_by_id(video_id)
@@ -51,8 +51,8 @@ class VideoService:
             
         return self.trash_service.move_to_trash(video_id)
 
-    def restore_video(self, video_id: str) -> Optional[VideoEntity]:
-        return self.trash_service.restore_from_trash(video_id)
+    def restore_video(self, video_id: str, user_id: Optional[int] = None) -> Optional[VideoEntity]:
+        return self.trash_service.restore_from_trash(video_id, user_id)
 
     def create_processing_video(self, video_id: str, title: str, user_id: Optional[int] = None) -> VideoModel:
         video = VideoModel(
@@ -60,19 +60,19 @@ class VideoService:
             title=title,
             duration=0.0,
             summary="",
-            status="processing",
-            progress=5,
-            created_at=datetime.utcnow(),
+            status="queued",
+            progress=0,
+            created_at=datetime.now(timezone.utc),
             user_id=user_id
         )
         self.db.add(video)
         self.db.add(
             VideoProcessingStatus(
                 video_id=video_id,
-                status="processing",
-                progress_percent=5,
-                current_stage="downloading",
-                message="Baixando áudio...",
+                status="queued",
+                progress_percent=0,
+                current_stage="waiting",
+                message="Aguardando processamento...",
             )
         )
         self.db.commit()
@@ -134,7 +134,7 @@ class VideoService:
         state.progress_percent = clamped_progress
         state.current_stage = stage
         state.message = message
-        state.updated_at = datetime.utcnow()
+        state.updated_at = datetime.now(timezone.utc)
         self.db.commit()
         self.db.refresh(state)
         return state

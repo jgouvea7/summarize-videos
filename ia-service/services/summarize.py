@@ -1,13 +1,10 @@
 import os
 import re
-import gc
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM, pipeline, BitsAndBytesConfig
-from contextlib import contextmanager
 
 
 MODEL_NAME = "mistralai/Mistral-7B-Instruct-v0.3"
-HF_HOME = os.getenv("HF_HOME", "/root/.cache/huggingface")
 
 TOKENS_PER_BLOCK = 1226
 ONE_HOUR_SECONDS = 60 * 60
@@ -57,7 +54,6 @@ def load_model():
         MODEL_NAME,
         device_map="cuda",
         quantization_config=quantization_config,
-        cache_dir=HF_HOME,
         local_files_only=True,
     )
 
@@ -70,14 +66,14 @@ def load_model():
     )
 
 
-@contextmanager
-def model_context():
-    try:
-        yield
-    finally:
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-        gc.collect()
+_token_cache: dict[int, int] = {}
+def _cached_token_count(chunk: str, idx: int) -> int:
+    cached = _token_cache.get(idx)
+    if cached is not None:
+        return cached
+    count = len(tokenizer.encode(chunk))
+    _token_cache[idx] = count
+    return count
 
 
 def clean_transcript(text: str) -> str:
@@ -96,6 +92,8 @@ def clean_transcript(text: str) -> str:
 
 
 def chunk_text_by_sentence(text, tok, max_tokens=TOKENS_PER_BLOCK):
+    global _token_cache
+    _token_cache = {}
     sentences = re.split(r'(?<=[.!?])\s+', text)
 
     chunks = []
@@ -158,7 +156,7 @@ def group_chunks_by_size(chunks, tok):
     }
 
     for idx, chunk in enumerate(chunks):
-        tokens = len(tok.encode(chunk))
+        tokens = _cached_token_count(chunk, idx)
 
         if tokens < 400:
             groups["small"].append(idx)
@@ -212,59 +210,55 @@ def summarize_text(text: str, video_duration_seconds: float, batch_size: int = N
 
     partial_summaries = [None] * total_chunks
 
-    with model_context():
-        for group_indices in chunk_groups.values():
-            if not group_indices:
-                continue
+    for group_indices in chunk_groups.values():
+        if not group_indices:
+            continue
 
-            for i in range(0, len(group_indices), batch_size):
-                batch_indices = group_indices[i:i + batch_size]
-                batch_prompts = []
-                max_new_tokens_in_batch = 0
-                batch_gen_params = {}
+        for i in range(0, len(group_indices), batch_size):
+            batch_indices = group_indices[i:i + batch_size]
+            batch_prompts = []
+            max_new_tokens_in_batch = 0
+            batch_gen_params = {}
 
-                for idx in batch_indices:
-                    chunk = text_chunks[idx]
-                    prompt = PROMPT_TEMPLATE.format(chunk=chunk)
-                    batch_prompts.append(prompt)
+            for idx in batch_indices:
+                chunk = text_chunks[idx]
+                prompt = PROMPT_TEMPLATE.format(chunk=chunk)
+                batch_prompts.append(prompt)
 
-                    chunk_tokens = len(tokenizer.encode(chunk))
-                    max_new_tokens_in_batch = max(
-                        max_new_tokens_in_batch,
-                        min(1000, int(chunk_tokens * 0.45) + 60)
-                    )
-
-                    batch_gen_params = get_chunk_generation_params(
-                        chunk_tokens,
-                        is_long_video
-                    )
-
-                results = summarizer(
-                    batch_prompts,
-                    max_new_tokens=max_new_tokens_in_batch,
-                    **batch_gen_params
+                chunk_tokens = _cached_token_count(chunk, idx)
+                max_new_tokens_in_batch = max(
+                    max_new_tokens_in_batch,
+                    min(1000, int(chunk_tokens * 0.45) + 60)
                 )
 
-                for j, result in enumerate(results):
-                    generated_text = result[0]["generated_text"]
-                    prompt_text = batch_prompts[j]
+                batch_gen_params = get_chunk_generation_params(
+                    chunk_tokens,
+                    is_long_video
+                )
 
-                    resume = (
-                        generated_text[len(prompt_text):].strip()
-                        if generated_text.startswith(prompt_text)
-                        else generated_text.strip()
-                    )
+            results = summarizer(
+                batch_prompts,
+                max_new_tokens=max_new_tokens_in_batch,
+                **batch_gen_params
+            )
 
-                    resume = re.sub(
-                        r"\bEND\b",
-                        "",
-                        resume,
-                        flags=re.IGNORECASE
-                    ).strip()
+            for j, result in enumerate(results):
+                generated_text = result[0]["generated_text"]
+                prompt_text = batch_prompts[j]
 
-                    partial_summaries[batch_indices[j]] = resume
+                resume = (
+                    generated_text[len(prompt_text):].strip()
+                    if generated_text.startswith(prompt_text)
+                    else generated_text.strip()
+                )
 
-                if torch.cuda.is_available():
-                    torch.cuda.empty_cache()
+                resume = re.sub(
+                    r"\bEND\b",
+                    "",
+                    resume,
+                    flags=re.IGNORECASE
+                ).strip()
+
+                partial_summaries[batch_indices[j]] = resume
 
     return "\n".join(s for s in partial_summaries if s)

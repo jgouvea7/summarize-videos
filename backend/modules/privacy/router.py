@@ -3,7 +3,7 @@ import logging
 import re
 import zipfile
 from io import BytesIO
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -40,12 +40,11 @@ async def export_user_data(
             "last_name": current_user.last_name,
             "full_name": current_user.full_name,
             "role": current_user.role,
-            "tier": current_user.tier,
             "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
             "is_active": current_user.is_active,
         },
         "metadata": {
-            "exported_at": datetime.utcnow().isoformat(),
+            "exported_at": datetime.now(timezone.utc).isoformat(),
             "video_count": len(videos),
             "trash_retention_days": TRASH_EXPIRY_DAYS,
         },

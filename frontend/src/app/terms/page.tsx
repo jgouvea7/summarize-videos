@@ -10,7 +10,7 @@ export default function TermsPage() {
                 <div className="mb-10">
                     <Link
                         href="/"
-                        className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                        className="inline-flex items-center text-sm text-[#8B85A0] hover:text-[#2D2B3D] transition-colors"
                     >
                         <ArrowLeft className="size-4 mr-2" />
                         Voltar
@@ -18,25 +18,25 @@ export default function TermsPage() {
                 </div>
 
                 {/* Cabeçalho */}
-                <header className="mb-12 border-b border-gray-200 pb-6">
-                    <h1 className="text-3xl font-semibold text-gray-900">
+                <header className="mb-12 border-b border-[#F0E6D6] pb-6">
+                    <h1 className="text-3xl font-semibold text-[#2D2B3D]">
                         TERMOS DE USO
                     </h1>
 
-                    <p className="text-sm text-gray-600 mt-2">
+                    <p className="text-sm text-[#8B85A0] mt-2">
                         Última atualização: 01 de março de 2026
                     </p>
                 </header>
 
                 {/* Conteúdo */}
-                <div className="space-y-10 text-[15px] leading-7 text-gray-800">
+                <div className="space-y-10 text-[15px] leading-7 text-[#2D2B3D]">
 
                     <section>
                         <h2 className="text-base font-semibold mb-3">
                             1. ACEITAÇÃO DOS TERMOS
                         </h2>
                         <p>
-                            Ao acessar e utilizar a plataforma <strong>Summarize</strong>,
+                            Ao acessar e utilizar a plataforma <strong>Grimoire</strong>,
                             o usuário declara ter lido, compreendido e concordado integralmente
                             com as disposições destes Termos de Uso.
                         </p>
@@ -51,7 +51,7 @@ export default function TermsPage() {
                             2. DESCRIÇÃO DO SERVIÇO
                         </h2>
                         <p>
-                            A plataforma Summarize constitui serviço digital destinado à
+                            A plataforma Grimoire constitui serviço digital destinado à
                             geração automatizada de resumos, insights e flashcards a partir
                             de conteúdos indicados pelo usuário, por meio de sistemas de
                             inteligência artificial.

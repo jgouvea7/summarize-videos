@@ -10,6 +10,7 @@ interface AuthContextType {
     login: (email: string, password: string) => Promise<void>;
     logout: () => Promise<void>;
     register: (email: string, fullName: string, password: string) => Promise<void>;
+    refreshUser: () => Promise<void>;
     isAuthenticated: boolean;
 }
 
@@ -55,6 +56,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         router.push("/");
     };
 
+    const refreshUser = async () => {
+        try {
+            const userData = await AuthService.me();
+            setUser(userData);
+        } catch (error) {
+            console.error("Failed to refresh user:", error);
+        }
+    };
+
     return (
         <AuthContext.Provider
             value={{
@@ -63,6 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 login,
                 logout,
                 register,
+                refreshUser,
                 isAuthenticated: !!user,
             }}
         >

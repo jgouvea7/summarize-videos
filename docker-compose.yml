@@ -1,9 +1,26 @@
 version: '3.8'
 
 services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: grimoire-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - grimoire-network
+
   redis:
     image: redis:7-alpine
-    container_name: summarize-redis
+    container_name: grimoire-redis
     ports:
       - "6379:6379"
     volumes:
@@ -15,15 +32,15 @@ services:
       timeout: 3s
       retries: 3
     networks:
-      - summarize-network
+      - grimoire-network
 
   db:
     image: postgres:15-alpine
-    container_name: summarize-db
+    container_name: grimoire-db
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=summarize
+      - POSTGRES_DB=grimoire
     ports:
       - "5432:5432"
     volumes:
@@ -34,16 +51,16 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - summarize-network
+      - grimoire-network
 
   ia-service:
     build:
       context: ./ia-service
       dockerfile: Dockerfile
-    container_name: summarize-ia-service
+    container_name: grimoire-ia-service
     volumes:
       - ./ia-service:/app
-      - huggingface_cache:/root/.cache/huggingface
+      - C:/Users/jonna/.cache/huggingface:/root/.cache/huggingface
     ports:
       - "8001:8001"
     deploy:
@@ -53,26 +70,32 @@ services:
             - capabilities: [ gpu ]
     environment:
       - MODEL_NAME=mistralai/Mistral-7B-Instruct-v0.3
-      - HF_HOME=/root/.cache/huggingface
       - WHISPER_MODEL=small
       - DEVICE=cuda
       - BACKEND_INTERNAL_URL=http://api:8000/api/v1
       - INTERNAL_SERVICE_TOKEN=internal-dev-token
+      - RABBITMQ_HOST=rabbitmq
+      - YT_COOKIE_FILE=${YT_COOKIE_FILE:-}
+      - YT_GEO_COUNTRY=${YT_GEO_COUNTRY:-}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
     networks:
-      - summarize-network
+      - grimoire-network
     restart: unless-stopped
 
   api:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: summarize-api
+    container_name: grimoire-api
     volumes:
       - ./backend:/app
     ports:
       - "8000:8000"
     environment:
       - IA_SERVICE_URL=http://ia-service:8001
+      - RABBITMQ_HOST=rabbitmq
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_DB=0
@@ -80,7 +103,7 @@ services:
       - POSTGRES_PORT=5432
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=summarize
+      - POSTGRES_DB=grimoire
       - SECRET_KEY=your-secret-key-change-me
       - INTERNAL_SERVICE_TOKEN=internal-dev-token
     depends_on:
@@ -88,37 +111,55 @@ services:
         condition: service_healthy
       db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     networks:
-      - summarize-network
+      - grimoire-network
     restart: unless-stopped
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile.dev
-    container_name: summarize-frontend
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
+  #frontend:
+  #  build:
+  #    context: ./frontend
+  #    dockerfile: Dockerfile.dev
+  #  container_name: grimoire-frontend
+  #  volumes:
+  #    - ./frontend:/app
+  #    - /app/node_modules
+  #    - /app/.next
+  #  ports:
+  #    - "3001:3001"
+  #  environment:
+  #    - NEXT_PUBLIC_API_URL=http://localhost:8000
+  #    - WATCHPACK_POLLING=true
+  #    - CHOKIDAR_USEPOLLING=true
+  #    - NODE_ENV=development
+  #  depends_on:
+  #    - api
+  #  networks:
+  #    - grimoire-network
+    
+  prometheus:
+    image: prom/prometheus:v2.47.2
     ports:
-      - "3000:3000"
-    environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
-      - WATCHPACK_POLLING=true
-      - CHOKIDAR_USEPOLLING=true
-      - NODE_ENV=development
-    depends_on:
-      - api
+      - 9090:9090
     networks:
-      - summarize-network
+      - grimoire-network
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    
+  grafana:
+    image: grafana/grafana:10.2.2
+    ports:
+      - 3000:3000
+    networks:
+      - grimoire-network
+
 
 volumes:
   redis_data:
   postgres_data:
-  huggingface_cache:
 
 
 networks:
-  summarize-network:
+  grimoire-network:
     driver: bridge

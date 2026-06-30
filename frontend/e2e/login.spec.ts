@@ -7,7 +7,7 @@ test.describe("Login Page", () => {
 
   test("should render login form", async ({ page }) => {
     await expect(page.locator("h1")).toHaveText("Bem-vindo");
-    await expect(page.locator("text=Sua conta Summarize.ai")).toBeVisible();
+    await expect(page.locator("text=Sua conta Grimoire")).toBeVisible();
     await expect(page.locator('input[type="email"]')).toBeVisible();
     await expect(page.locator('input[type="password"]')).toBeVisible();
     await expect(page.locator("text=Acessar Plataforma")).toBeVisible();

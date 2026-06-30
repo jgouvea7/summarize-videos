@@ -6,16 +6,22 @@ faster-whisper==1.2.1
 ctranslate2==4.6.1
 sentencepiece>=0.2.0
 
-# Download
-yt-dlp==2026.02.04
+# Download (use latest — YouTube anti-bot changes frequently)
+yt-dlp
 
 # Utilitários
 numpy==1.26.4
 ffmpeg-python
 huggingface_hub>=0.21.0
 
+# Prometheus
+prometheus-fastapi-instrumentator==7.1.0
+
 # API
 fastapi==0.115.0
 uvicorn==0.34.0
 pydantic==2.11.9
 httpx==0.28.1
+
+# Message Queue (RabbitMQ)
+aio-pika>=9.0.0

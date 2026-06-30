@@ -9,8 +9,7 @@ from transformers import AutoTokenizer, AutoModelForCausalLM, pipeline, BitsAndB
 
 logger = logging.getLogger("ia-service")
 
-MODEL_NAME = "mistralai/Ministral-3-3B-Instruct-2512"
-HF_HOME = os.getenv("HF_HOME", "/root/.cache/huggingface")
+MODEL_NAME = "mistralai/Mistral-7B-Instruct-v0.3"
 
 DEFAULT_BATCH_SIZE = 8
 MAX_NEW_TOKENS = 400
@@ -20,7 +19,6 @@ tokenizer = None
 quiz_generator = None
 
 
-# ================= GPU OPT =================
 
 def enable_gpu_optimizations():
     if torch.cuda.is_available():
@@ -46,7 +44,6 @@ def load_model():
 
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_NAME,
-        cache_dir=HF_HOME,
         local_files_only=True,
     )
 
@@ -54,7 +51,6 @@ def load_model():
         MODEL_NAME,
         device_map="cuda",
         quantization_config=quantization_config,
-        cache_dir=HF_HOME,
         local_files_only=True,
     )
 

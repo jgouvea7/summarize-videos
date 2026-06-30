@@ -1,27 +1,5 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Pricing Page", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("/pricing");
-  });
-
-  test("should render pricing page", async ({ page }) => {
-    await expect(page.locator("text=Summarize.").first()).toBeVisible();
-    await expect(page.locator("text=Voltar para Home")).toBeVisible();
-    await expect(page.locator("text=Gratuito").first()).toBeVisible();
-    await expect(page.locator("text=Student")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pro", exact: true })).toBeVisible();
-  });
-
-  test("should show FAQ section", async ({ page }) => {
-    await expect(page.locator("text=Perguntas Frequentes")).toBeVisible();
-  });
-
-  test("should show footer", async ({ page }) => {
-    await expect(page.locator("text=Todos os direitos reservados")).toBeVisible();
-  });
-});
-
 test.describe("Privacy Policy Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/privacy");

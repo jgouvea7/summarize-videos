@@ -1,10 +1,16 @@
-import os
-import gc
-import torch
 from faster_whisper import WhisperModel
 
+_whisper_model = None
+
+def _get_whisper_model() -> WhisperModel:
+    global _whisper_model
+    if _whisper_model is None:
+        _whisper_model = WhisperModel("small", device="cuda", compute_type="float16")
+    return _whisper_model
+
+
 def transcribe_audio(audio_path: str) -> str:
-    model = WhisperModel("small", device="cuda", compute_type="float16")
+    model = _get_whisper_model()
 
     segments, _ = model.transcribe(
         audio_path,
@@ -15,11 +21,4 @@ def transcribe_audio(audio_path: str) -> str:
     )
 
     ordered_texts = [s.text.strip() for s in segments]
-    final_text = " ".join(ordered_texts)
-
-    del model
-    gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-
-    return final_text
+    return " ".join(ordered_texts)

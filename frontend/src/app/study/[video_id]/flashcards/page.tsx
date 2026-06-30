@@ -27,66 +27,61 @@ export default function FlashcardViewerPage() {
         if (!safeVideoId) {
             if (mountedRef.value) {
                 setIsLoading(false);
-                showToast("Video inválido para carregar flashcards.", "error");
+                showToast("Video invalido para carregar flashcards.", "error");
             }
             return;
         }
 
         try {
-            const [videoData, cardsData] = await Promise.all([
+            const [videoData, flashcardData] = await Promise.all([
                 VideoService.get(safeVideoId),
-                VideoService.getFlashcards(safeVideoId),
+                VideoService.getFlashcards(safeVideoId).catch(() => ({ flashcards: [] as Flashcard[] })),
             ]);
 
             if (!mountedRef.value) return;
             setVideo(videoData);
-            setFlashcards(cardsData.flashcards);
+            setFlashcards(flashcardData.flashcards);
         } catch (error) {
             console.error("Failed to load flashcards page:", error);
             if (!mountedRef.value) return;
-            showToast("Não foi possível carregar os flashcards.", "error");
+            showToast("Nao foi possivel carregar os flashcards.", "error");
         } finally {
-            if (mountedRef.value) {
-                setIsLoading(false);
-            }
+            if (mountedRef.value) setIsLoading(false);
         }
     }, [safeVideoId, showToast]);
 
     useEffect(() => {
         const mountedRef = { value: true };
         loadFlashcardsPage(mountedRef);
-        return () => {
-            mountedRef.value = false;
-        };
+        return () => { mountedRef.value = false; };
     }, [loadFlashcardsPage]);
 
-    const viewedCount = flashcards.filter((card) => card.viewed).length;
-    const isCompletedStudy = flashcards.length > 0 && viewedCount >= flashcards.length;
+    const viewedCount = flashcards.filter((c) => c.viewed).length;
     const studyProgressPercent = flashcards.length > 0 ? (viewedCount / flashcards.length) * 100 : 0;
+    const isCompletedStudy = viewedCount === flashcards.length && flashcards.length > 0;
 
     const toggleCard = useCallback((id: number) => {
-        const card = flashcards.find((item) => item.id === id);
+        if (!safeVideoId) return;
         setFlippedIds((prev) => {
-            const isOpening = !prev.has(id);
-            if (isOpening && card && !card.viewed && safeVideoId) {
-                VideoService.markFlashcardViewed(safeVideoId, id)
-                    .then(() => {
-                        setFlashcards((prevCards) => prevCards.map((item) => (item.id === id ? { ...item, viewed: true } : item)));
-                    })
-                    .catch((error) => {
-                        console.error("Failed to mark flashcard as viewed:", error);
-                    });
-            }
-
-            const next = new Set(prev);
-            if (next.has(id)) {
+            if (prev.has(id)) {
+                const next = new Set(prev);
                 next.delete(id);
-            } else {
-                next.add(id);
+                return next;
             }
+            const next = new Set(prev);
+            next.add(id);
+            VideoService.markFlashcardViewed(safeVideoId, id)
+                .then((updated) => {
+                    setFlashcards((prevCards) =>
+                        prevCards.map((c) => (c.id === id ? { ...c, viewed: updated.viewed } : c))
+                    );
+                })
+                .catch(() => {
+                    // silencioso — não bloqueia a UI
+                });
             return next;
         });
-    }, [flashcards, safeVideoId]);
+    }, [safeVideoId]);
 
     const handleRestartSession = async () => {
         if (isRestarting || !safeVideoId) return;
@@ -95,10 +90,10 @@ export default function FlashcardViewerPage() {
             const data = await VideoService.restartFlashcardSession(safeVideoId);
             setFlashcards(data.flashcards);
             setFlippedIds(new Set());
-            showToast("Sessão reiniciada.", "info");
+            showToast("Sessao reiniciada.", "info");
         } catch (error) {
             console.error("Failed to restart flashcard session:", error);
-            showToast("Não foi possível reiniciar a sessão.", "error");
+            showToast("Nao foi possivel reiniciar a sessao.", "error");
         } finally {
             setIsRestarting(false);
         }
@@ -106,39 +101,29 @@ export default function FlashcardViewerPage() {
 
     return (
         <AuthGuard>
-            <div className="min-h-screen bg-white py-12">
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }}
-                    className="max-w-6xl mx-auto px-6 space-y-12"
-                >
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-100">
+            <div className="min-h-screen bg-[#e8f4f8] py-12">
+                <div className="max-w-6xl mx-auto px-6 space-y-12">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b-3 border-[#1a1a2e]">
                         <div className="flex items-center gap-5">
                             <button
                                 onClick={() => router.push(`/study/${safeVideoId}`)}
-                                className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-all group"
+                                className="p-2.5 bg-white border-2 border-[#1a1a2e] text-[#888888] hover:text-[#1a1a2e] transition-all hover:bg-[#e8f4f8]"
                             >
-                                <ChevronLeft size={20} strokeWidth={1.5} className="group-hover:-translate-x-0.5 transition-transform" />
+                                <ChevronLeft size={16} strokeWidth={2.5} />
                             </button>
                             <div>
-                                <h1 className="text-2xl font-bold tracking-tight text-slate-900 line-clamp-1 leading-tight">{video?.title || "Flashcards"}</h1>
-                                <p className="text-sm text-slate-500 mt-1">Estudo Ativo por Flashcards</p>
+                                <h1 className="font-['Press_Start_2P'] text-sm text-[#1a1a2e] line-clamp-1 leading-tight tracking-normal">{video?.title || "FLASHCARDS"}</h1>
+                                <p className="font-['Press_Start_2P'] text-[7px] text-[#888888] mt-1 tracking-normal">SISTEMA DE REPETICAO</p>
                             </div>
                         </div>
 
                         <div className="flex flex-col gap-3 min-w-[240px]">
                             <div className="flex justify-between items-end">
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Progresso de Estudo</p>
-                                <span className="text-[11px] font-bold text-slate-900">{viewedCount} / {flashcards.length}</span>
+                                <p className="font-['Press_Start_2P'] text-[6px] text-[#888888] tracking-normal">PROGRESSO</p>
+                                <span className="font-['Press_Start_2P'] text-[8px] text-[#1a1a2e]">{viewedCount} / {flashcards.length}</span>
                             </div>
-                            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                                <motion.div
-                                    className="h-full bg-brand-gradient origin-left"
-                                    initial={{ scaleX: 0 }}
-                                    animate={{ scaleX: studyProgressPercent / 100 }}
-                                    transition={{ duration: 0.5, ease: "circOut" }}
-                                />
+                            <div className="pixel-progress">
+                                <div className="pixel-progress-fill" style={{ width: `${studyProgressPercent}%` }} />
                             </div>
                         </div>
                     </div>
@@ -150,10 +135,9 @@ export default function FlashcardViewerPage() {
                                 disabled={isRestarting}
                                 variant="secondary"
                                 size="sm"
-                                className="rounded-xl px-4 py-2 border-slate-200"
                             >
-                                {isRestarting ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw size={14} className="mr-2" />}
-                                Reiniciar Sessão
+                                {isRestarting ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw size={14} strokeWidth={2.5} />}
+                                REINICIAR
                             </Button>
                         )}
                     </div>
@@ -161,18 +145,18 @@ export default function FlashcardViewerPage() {
                     {isLoading ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                             {[1, 2, 3].map(i => (
-                                <div key={i} className="h-64 rounded-3xl bg-slate-50/50 animate-pulse border border-slate-100" />
+                                <div key={i} className="h-64 bg-white border-3 border-[#1a1a2e] animate-pixel-shimmer" />
                             ))}
                         </div>
                     ) : flashcards.length === 0 ? (
-                        <div className="text-center py-24 rounded-3xl bg-slate-50/30 border border-slate-100">
-                            <div className="size-16 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-300 mx-auto mb-6 shadow-sm">
-                                <BookOpen size={24} strokeWidth={1.5} />
+                        <div className="text-center py-24 bg-white border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e]">
+                            <div className="size-16 bg-white border-3 border-[#1a1a2e] flex items-center justify-center text-[#888888] mx-auto mb-6 shadow-[3px_3px_0_#1a1a2e]">
+                                <BookOpen size={24} strokeWidth={2} />
                             </div>
-                            <h3 className="text-xl font-bold text-slate-900 mb-2">Nenhum flashcard gerado</h3>
-                            <p className="text-sm text-slate-500 max-w-sm mx-auto mb-8">Comece a estudar este vídeo para gerar os flashcards automáticos.</p>
+                            <h3 className="font-['Press_Start_2P'] text-[10px] text-[#1a1a2e] mb-2 tracking-normal">NENHUM CARD DISPONIVEL</h3>
+                            <p className="font-['VT323'] text-xl text-[#888888] max-w-sm mx-auto mb-8">Processe o video para gerar flashcards.</p>
                             <Button onClick={() => router.push(`/study/${safeVideoId}`)} variant="outline">
-                                Voltar ao Hub de Estudo
+                                VOLTAR
                             </Button>
                         </div>
                     ) : (
@@ -181,59 +165,60 @@ export default function FlashcardViewerPage() {
                                 {flashcards.map((card, idx) => {
                                     const isFlipped = flippedIds.has(card.id);
                                     return (
-                                        <motion.div
+                                        <div
                                             key={card.id}
-                                            initial={{ opacity: 0, y: 15 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{ duration: 0.5, delay: idx * 0.04 }}
-                                            className="h-64 [perspective:1200px]"
+                                            className="h-64"
                                         >
-                                            <motion.button
+                                            <button
                                                 onClick={() => toggleCard(card.id)}
-                                                animate={{ rotateY: isFlipped ? 180 : 0 }}
-                                                transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }}
-                                                style={{ transformStyle: "preserve-3d" }}
-                                                className="relative h-full w-full rounded-2xl cursor-pointer ring-offset-4 focus-visible:ring-2 ring-slate-200"
+                                                style={{ perspective: "1200px" }}
+                                                className="relative h-full w-full cursor-pointer text-left"
                                             >
-                                                {/* Front */}
                                                 <div
-                                                    style={{ backfaceVisibility: "hidden" }}
-                                                    className="absolute inset-0 p-8 flex flex-col bg-slate-50/40 border border-slate-100 hover:border-slate-300 hover:bg-white transition-all rounded-2xl text-left"
+                                                    style={{ transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)", transformStyle: "preserve-3d", transition: "transform 0.3s step-end" }}
+                                                    className="relative h-full w-full"
                                                 >
-                                                    <div className="flex items-center justify-between mb-6">
-                                                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Pergunta #{idx + 1}</span>
-                                                        {card.viewed && <CheckCircle2 size={14} className="text-emerald-500" />}
+                                                    {/* Front */}
+                                                    <div
+                                                        style={{ backfaceVisibility: "hidden" }}
+                                                        className="absolute inset-0 p-8 flex flex-col bg-white border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e]"
+                                                    >
+                                                        <div className="flex items-center justify-between mb-6">
+                                                            <span className="font-['Press_Start_2P'] text-[6px] text-[#888888] tracking-normal">PERGUNTA #{idx + 1}</span>
+                                                            {card.viewed && <CheckCircle2 size={14} className="text-[#00cc44]" strokeWidth={2.5} />}
+                                                        </div>
+                                                        <p className="font-['Press_Start_2P'] text-[9px] leading-tight text-[#1a1a2e] line-clamp-4 tracking-normal">{card.question}</p>
+                                                        <div className="mt-auto flex items-center gap-2 font-['Press_Start_2P'] text-[6px] text-[#888888] tracking-normal">
+                                                            <span>VIRAR CARD</span>
+                                                            <span className="text-[#0055ff] pixel-blink">&gt;</span>
+                                                        </div>
                                                     </div>
-                                                    <p className="text-lg font-bold leading-tight tracking-tight text-slate-900 line-clamp-4">{card.question}</p>
-                                                    <div className="mt-auto flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-300">
-                                                        <span>Revelar Resposta</span>
-                                                    </div>
-                                                </div>
 
-                                                {/* Back */}
-                                                <div
-                                                    style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-                                                    className="absolute inset-0 rounded-2xl bg-brand-gradient text-[#f3f1ff] p-8 flex flex-col text-left shadow-2xl shadow-[#1c1a48]/20"
-                                                >
-                                                    <div className="flex items-center justify-between mb-6">
-                                                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#d6d3ff]/40">Resposta Direta</span>
-                                                        <Sparkles size={14} className="text-[#d6d3ff]/20" />
-                                                    </div>
-                                                    <div className="overflow-y-auto pr-1 custom-scrollbar">
-                                                        <p className="text-base font-medium leading-relaxed">{card.answer}</p>
-                                                    </div>
-                                                    <div className="mt-auto pt-4 border-t border-white/10 text-[10px] font-bold uppercase tracking-widest text-[#d6d3ff]/30">
-                                                        Clique para voltar
+                                                    {/* Back */}
+                                                    <div
+                                                        style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
+                                                        className="absolute inset-0 bg-[#0055ff] border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e] text-white p-8 flex flex-col"
+                                                    >
+                                                        <div className="flex items-center justify-between mb-6">
+                                                            <span className="font-['Press_Start_2P'] text-[6px] text-white/70 tracking-normal">RESPOSTA</span>
+                                                            <Sparkles size={14} className="text-white/50" strokeWidth={2.5} />
+                                                        </div>
+                                                        <div className="overflow-y-auto pr-1 custom-scrollbar">
+                                                            <p className="font-['VT323'] text-xl leading-tight">{card.answer}</p>
+                                                        </div>
+                                                        <div className="mt-auto pt-4 border-t-2 border-white/20 font-['Press_Start_2P'] text-[6px] text-white/50 tracking-normal">
+                                                            CLIQUE PARA VOLTAR
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </motion.button>
-                                        </motion.div>
+                                            </button>
+                                        </div>
                                     );
                                 })}
                             </AnimatePresence>
                         </div>
                     )}
-                </motion.div>
+                </div>
             </div>
         </AuthGuard>
     );

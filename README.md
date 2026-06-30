@@ -1,19 +1,26 @@
-# Video Summarization API
+# GRIMOIRE*
 
-API FastAPI para sumarização automática de vídeos do YouTube com cache Redis.
+Plataforma de aprendizado com IA e gamificação RPG. Transforme vídeos do YouTube em resumos, flashcards e quizzes — enquanto sobe de nível.
 
 ## Características
 
-- **API REST** com FastAPI
-- **Cache Redis** com TTL de 5 dias
-- **Processamento em background** de vídeos
-- **Docker** para fácil deployment
-- **Pipeline completo**: Download → Transcrição → Tradução → Sumarização
+- **IA Pipeline**: Download → Transcrição (Whisper) → Sumarização (LLaMA) → Geração de flashcards e quizzes
+- **Gamificação RPG**: Sistema de XP e level, streaks diárias, metas semanais
+- **Flashcards Inteligentes**: Gerados automaticamente para revisão espaçada
+- **Quiz Interativo**: Perguntas verdadeiro/falso personalizadas por vídeo
+- **Autenticação**: JWT com sessões Redis e rate limiting
+- **Processamento Assíncrono**: RabbitMQ para filas de processamento
+- **Frontend Retrô**: Next.js com temática pixel art RPG
+- **Monitoramento**: Prometheus + Grafana para métricas HTTP
+- **Lixeira com TTL**: Itens deletados com recuperação temporária
+- **Exportação de Dados**: PDF, compartilhamento por email, privacidade
 
 ## Pré-requisitos
 
 - Docker e Docker Compose
-- (Opcional) Python 3.11+ para desenvolvimento local
+- (Opcional) Node.js 20+ para desenvolvimento do frontend
+- (Opcional) Python 3.11+ para desenvolvimento do backend
+- GPU NVIDIA com CUDA (recomendado para ia-service, opcional com CPU)
 
 ## Instalação e Uso com Docker
 
@@ -21,7 +28,7 @@ API FastAPI para sumarização automática de vídeos do YouTube com cache Redis
 
 ```bash
 git clone <repository-url>
-cd summarize-text
+cd grimoire
 ```
 
 ### 2. Configure as variáveis de ambiente
@@ -36,210 +43,247 @@ cp .env.example .env
 docker-compose up --build
 ```
 
-A API estará disponível em: `http://localhost:8000`
+### Serviços disponíveis
 
-Documentação interativa: `http://localhost:8000/docs`
+| Serviço | URL | Descrição |
+|---------|-----|-----------|
+| **API** | http://localhost:8000 | Backend FastAPI |
+| **API Docs** | http://localhost:8000/docs | Swagger UI |
+| **Frontend** | http://localhost:3001 | Next.js (descomente no compose) |
+| **Grafana** | http://localhost:3000 | Dashboards de métricas |
+| **Prometheus** | http://localhost:9090 | Coleta de métricas |
+| **RabbitMQ UI** | http://localhost:15672 | Gerenciamento de filas |
+| **IA Service** | http://localhost:8001 | Microserviço de IA |
+
+## Gamificação (XP e Level)
+
+### Como ganhar XP
+
+| Ação | XP | Descrição |
+|------|----|-----------|
+| Processar vídeo | `max(10, duração_minutos × 10)` | A cada vídeo resumido |
+| Ver flashcard | 5 XP | Por flashcard visualizado (uma vez) |
+| Responder quiz (correta) | 10 XP | Por questão nova acertada |
+| Completar quiz inteiro | 50 XP (bônus) | Uma vez por vídeo |
+
+### Sistema de Level
+
+```
+level = max(1, xp // 100 + 1)
+xp_para_proximo = level × 100
+```
+
+- Cada nível requer **100 XP**
+- O progresso é exibido na barra de EXP no menu lateral e no HUD
+
+### Streak (Sequência Diária)
+
+- Calculada com base nos últimos 7 dias de atividade
+- Exibida com ícone de fogo no HUD
+- Incentiva uso consistente da plataforma
 
 ## Endpoints da API
 
-### POST `/api/v1/videos/summarize`
-Inicia o processamento de um vídeo do YouTube.
+### Autenticação
 
-**Request:**
-```json
-{
-  "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-}
-```
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| POST | `/api/v1/auth/register` | Criar conta |
+| POST | `/api/v1/auth/login` | Login (retorna JWT) |
+| POST | `/api/v1/auth/logout` | Logout (invalida token) |
+| GET | `/api/v1/auth/me` | Perfil do usuário (XP, level, preferências) |
 
-**Response:**
-```json
-{
-  "id": "dQw4w9WgXcQ",
-  "title": "Video Title",
-  "duration": 212.5,
-  "summary": "",
-  "status": "processing",
-  "created_at": "2026-01-21T10:00:00",
-  "error_message": null
-}
-```
+### Vídeos
 
-### GET `/api/v1/videos`
-Lista todos os vídeos em cache.
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| POST | `/api/v1/videos/summarize` | Iniciar sumarização |
+| GET | `/api/v1/videos` | Listar vídeos processados |
+| GET | `/api/v1/videos/{id}` | Detalhes de um vídeo |
+| DELETE | `/api/v1/videos/{id}` | Mover para lixeira |
+| DELETE | `/api/v1/videos` | Limpar cache |
 
-**Response:**
-```json
-{
-  "videos": [...],
-  "count": 5
-}
-```
+### Estudo (Flashcards e Quizzes)
 
-### GET `/api/v1/videos/{video_id}`
-Busca um vídeo específico por ID.
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/api/v1/studies` | Listar materiais de estudo |
+| POST | `/api/v1/videos/{id}/flashcards/{id}/viewed` | Marcar flashcard como visto (+5 XP) |
+| POST | `/api/v1/videos/{id}/quiz/attempt/{id}/submit` | Enviar respostas do quiz (+10 XP) |
 
-**Response:**
-```json
-{
-  "id": "dQw4w9WgXcQ",
-  "title": "Video Title",
-  "duration": 212.5,
-  "summary": "Resumo completo do vídeo...",
-  "status": "completed",
-  "created_at": "2026-01-21T10:00:00",
-  "error_message": null
-}
-```
+### Estatísticas
 
-### DELETE `/api/v1/videos/{video_id}`
-Deleta um vídeo específico do cache.
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/api/v1/users/stats` | Estatísticas do usuário (XP, level, streaks, atividade semanal) |
 
-**Response:**
-```json
-{
-  "deleted": true,
-  "message": "Video dQw4w9WgXcQ deleted successfully"
-}
-```
+### Lixeira
 
-### DELETE `/api/v1/videos`
-Deleta todos os vídeos do cache.
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/api/v1/videos/trash` | Listar itens na lixeira |
+| POST | `/api/v1/videos/{id}/restore` | Restaurar item |
+| DELETE | `/api/v1/videos/{id}/permanent` | Excluir permanentemente |
 
-**Response:**
-```json
-{
-  "deleted_count": 5,
-  "message": "Successfully deleted 5 video(s)"
-}
-```
+### Monitoramento
 
-### GET `/api/v1/health`
-Verifica o status da API e do Redis.
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/metrics` | Métricas Prometheus (backend e ia-service) |
 
-**Response:**
-```json
-{
-  "status": "healthy",
-  "redis": "healthy"
-}
-```
+### Saúde
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/api/v1/health` | Status da API, Redis e banco |
 
 ## Arquitetura
 
 ```
-┌─────────────┐
-│   Client    │
-└──────┬──────┘
-       │
-       ▼
-┌─────────────────────────────────┐
-│       FastAPI Application       │
-│  ┌──────────────────────────┐  │
-│  │   POST /videos/summarize │  │
-│  │   GET  /videos           │  │
-│  │   GET  /videos/{id}      │  │
-│  │   DELETE /videos/{id}    │  │
-│  │   DELETE /videos         │  │
-│  └──────────────────────────┘  │
-└────────┬────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────┐
-│      Background Processing      │
-│  ┌──────────────────────────┐  │
-│  │  1. Download (yt-dlp)    │  │
-│  │  2. Transcribe (Whisper) │  │
-│  │  3. Translate (PT→EN)    │  │
-│  │  4. Summarize (LLaMA)    │  │
-│  │  5. Translate (EN→PT)    │  │
-│  └──────────────────────────┘  │
-└────────┬────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────┐
-│      Redis Cache (7 days)       │
-│  ┌──────────────────────────┐  │
-│  │  video:{id} → Hash       │  │
-│  │  video:ids → Set         │  │
-│  └──────────────────────────┘  │
-└─────────────────────────────────┘
+┌─────────────┐     ┌──────────────┐
+│   Client    │────▶│  Frontend    │
+└─────────────┘     │  Next.js     │
+                    │  :3001       │
+                    └──────┬───────┘
+                           │
+                    ┌──────▼───────┐     ┌─────────────────┐
+                    │   Backend    │◀───▶│   PostgreSQL    │
+                    │   FastAPI    │     └─────────────────┘
+                    │   :8000      │     ┌─────────────────┐
+                    └───┬───┬──────┘◀───▶│  Redis (cache/  │
+                        │   │           │  sessions/trash) │
+                        │   │           └─────────────────┘
+                        │   │
+              ┌─────────┘   └──────────┐
+              ▼                        ▼
+     ┌────────────────┐     ┌──────────────────┐
+     │  RabbitMQ      │     │  Prometheus       │
+     │  (filas)       │     │  :9090            │
+     └────────┬───────┘     └────────┬─────────┘
+              │                      │
+              ▼                      ▼
+     ┌────────────────┐     ┌──────────────────┐
+     │  IA Service    │     │  Grafana          │
+     │  Whisper/LLaMA │     │  :3000            │
+     │  :8001         │     └──────────────────┘
+     └────────────────┘
 ```
 
-## Desenvolvimento Local
+**Pipeline de processamento:**
+1. Cliente envia URL do YouTube
+2. API publica mensagem no RabbitMQ
+3. IA Service consome e processa (download → transcrição → sumarização)
+4. IA Service gera flashcards e quizzes automaticamente
+5. Resultados salvos no PostgreSQL e cache Redis
+6. Usuário ganha XP e sobe de nível
 
-### Instalar dependências
+## Monitoramento (Prometheus + Grafana)
 
-```bash
-pip install -r requirements.txt
-```
+### Métricas Coletadas
 
-### Iniciar Redis localmente
+Métricas HTTP padrão para backend e ia-service:
 
-```bash
-docker run -d -p 6379:6379 redis:7-alpine
-```
+| Métrica | Tipo | Descrição |
+|---------|------|-----------|
+| `http_requests_total` | Counter | Total de requisições por método, status e handler |
+| `http_request_duration_seconds` | Histogram | Latência das requisições |
+| `http_request_size_bytes` | Summary | Tamanho das requisições |
+| `http_response_size_bytes` | Summary | Tamanho das respostas |
 
-### Configurar variáveis de ambiente
+### Configuração
 
-```bash
-export REDIS_HOST=localhost
-export REDIS_PORT=6379
-```
-
-### Executar a aplicação
-
-```bash
-uvicorn api.app:app --reload
-```
+- **Prometheus** coleta métricas a cada 15s de `api:8000` e `ia-service:8001`
+- **Grafana** disponível em http://localhost:3000 (configure datasource Prometheus manualmente)
+- Métricas expostas em `GET /metrics` em cada serviço
 
 ## Estrutura do Projeto
 
 ```
-summarize-text/
-├── api/                    # Camada de API
-│   ├── app.py             # Aplicação FastAPI
-│   └── routes.py          # Rotas da API
-├── app/                    # Lógica de processamento
-│   ├── main.py            # Função principal de processamento
-│   ├── transcribe_parallel.py
-│   ├── translate.py
-│   └── summarize.py
-├── domain/                 # Entidades e schemas
-│   ├── entities.py        # Entidade Video
-│   └── schemas.py         # Schemas Pydantic
-├── infrastructure/         # Infraestrutura
-│   ├── config.py          # Configurações
-│   └── redis_client.py    # Cliente Redis
-├── service/                # Serviços
-│   └── video_service.py   # Lógica de negócio
-├── Dockerfile
-├── docker-compose.yml
-└── requirements.txt
+grimoire/
+├── backend/                  # API FastAPI
+│   ├── app/main.py          # App FastAPI com instrumentação Prometheus
+│   ├── core/                # Config, database, Redis, RabbitMQ
+│   ├── domain/              # Modelos SQLAlchemy e schemas Pydantic
+│   │   ├── auth/            # User model (xp, level), schemas
+│   │   └── summary/         # Video, Flashcard, Quiz models e schemas
+│   ├── modules/             # Rotas organizadas por módulo
+│   │   ├── auth/            # Registro, login, sessões
+│   │   ├── summary/         # Vídeos, flashcards, quizzes, progresso
+│   │   ├── study/           # Listagem de materiais de estudo
+│   │   ├── privacy/         # Exportação de dados, deleção de conta
+│   │   └── trash/           # Lixeira com TTL
+│   └── services/            # Auth, video, trash, share services
+├── frontend/                # Next.js (App Router)
+│   └── src/
+│       ├── app/             # Páginas (HUD, resumo, estudo, etc.)
+│       ├── features/        # Contextos e hooks de funcionalidades
+│       ├── shared/          # Componentes compartilhados
+│       │   ├── components/layout/  # Shell, Sidebar (com XP bar)
+│       │   ├── components/ui/      # Botões, cards, modais
+│       │   └── components/landing/ # Landing page
+│       └── config/api.ts    # Interfaces e cliente Axios
+├── ia-service/              # Microserviço de IA
+│   ├── app/main.py          # FastAPI com instrumentação Prometheus
+│   ├── services/            # YouTube, Whisper, LLM
+│   ├── dto/                 # Data transfer objects
+│   └── utils/               # Utilitários
+├── docker-compose.yml       # Todos os serviços
+└── prometheus.yml           # Configuração do Prometheus
 ```
 
 ## Configuração
 
-As configurações podem ser ajustadas via variáveis de ambiente:
+Variáveis de ambiente disponíveis:
 
 | Variável | Padrão | Descrição |
 |----------|--------|-----------|
 | `REDIS_HOST` | `redis` | Host do Redis |
 | `REDIS_PORT` | `6379` | Porta do Redis |
-| `REDIS_DB` | `0` | Database do Redis |
-| `CACHE_TTL_DAYS` | `7` | Tempo de vida do cache em dias |
+| `POSTGRES_HOST` | `db` | Host do PostgreSQL |
+| `POSTGRES_USER` | `postgres` | Usuário do banco |
+| `POSTGRES_PASSWORD` | `postgres` | Senha do banco |
+| `POSTGRES_DB` | `grimoire` | Nome do banco |
+| `RABBITMQ_HOST` | `rabbitmq` | Host do RabbitMQ |
+| `SECRET_KEY` | — | Chave secreta para JWT |
+| `IA_SERVICE_URL` | `http://ia-service:8001` | URL do serviço de IA |
+| `MODEL_NAME` | `mistralai/Mistral-7B-Instruct-v0.3` | Modelo LLM |
+| `WHISPER_MODEL` | `small` | Modelo Whisper |
+| `DEVICE` | `cuda` | Dispositivo (cuda/cpu) |
+| `INTERNAL_SERVICE_TOKEN` | — | Token de autenticação entre serviços |
 
-## Fluxo de Processamento
+## Desenvolvimento Local
 
-1. Cliente envia POST com URL do YouTube
-2. API extrai o ID do vídeo e verifica se já existe no cache
-3. Se não existir, cria entrada com status "processing"
-4. Inicia processamento em background
-5. Cliente pode fazer polling no GET endpoint para verificar status
-6. Quando completo, status muda para "completed" e summary é preenchido
+### Backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate    # Windows
+# source .venv/bin/activate  # Linux/Mac
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### Serviços de infraestrutura
+
+```bash
+docker run -d -p 6379:6379 redis:7-alpine
+docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:15-alpine
+docker run -d -p 5672:5672 -p 15672:15672 rabbitmq:3-management-alpine
+```
 
 ## Notas
 
-- O processamento pode levar vários minutos dependendo do tamanho do vídeo
-- Vídeos são automaticamente removidos do cache após 7 dias
-- O cache persiste mesmo após reiniciar os containers Docker
+- O processamento de vídeos pode levar vários minutos dependendo do tamanho
+- É necessário ter uma GPU NVIDIA para performance ideal no ia-service
+- O cache Redis expira itens após período configurável
+- A lixeira retém itens deletados por tempo limitado com TTL no Redis
+- Consulte `http://localhost:8000/docs` para documentação interativa completa da API

@@ -17,6 +17,7 @@ from domain.auth.schemas import (
 )
 from domain.auth.models import User
 from services.auth_service import AuthService
+from datetime import datetime, timedelta, timezone
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -67,21 +68,43 @@ async def get_current_user(
 
 
 @router.post("/register", response_model=UserResponse)
-def register(user_in: UserCreate, db: Session = Depends(get_db)):
+def register(user_in: UserCreate, request: Request, db: Session = Depends(get_db)):
+    _check_rate_limit(f"register:{request.client.host if request.client else 'unknown'}", max_attempts=3, window_minutes=60)
     auth_service = AuthService(db)
     if auth_service.get_user_by_email(user_in.email):
         raise HTTPException(status_code=400, detail="Email already registered")
     return auth_service.create_user(user_in)
 
 
+_rate_limit_store: dict = {}
+
+def _check_rate_limit(key: str, max_attempts: int = 5, window_minutes: int = 15) -> None:
+    now = datetime.now(timezone.utc)
+    window_key = f"{key}:{now.strftime('%Y%m%d%H%M')}"
+    attempts = _rate_limit_store.get(window_key, 0)
+    if attempts >= max_attempts:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many requests. Please try again later.",
+        )
+    _rate_limit_store[window_key] = attempts + 1
+
+
 @router.post("/login", response_model=Token)
 def login(user_in: UserLogin, request: Request, db: Session = Depends(get_db)):
+    _check_rate_limit(f"login:{request.client.host if request.client else 'unknown'}", max_attempts=10, window_minutes=15)
     auth_service = AuthService(db)
     user = auth_service.get_user_by_email(user_in.email)
-    if not user or not auth_service.verify_password(user_in.password, user.password_hash):
+    if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not auth_service.verify_password(user_in.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     
@@ -149,9 +172,11 @@ def update_my_preferences(
 @router.post("/change-password")
 def change_password(
     payload: ChangePasswordRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_rate_limit(f"change-password:{current_user.id}", max_attempts=3, window_minutes=60)
     auth_service = AuthService(db)
     updated = auth_service.change_password(current_user, payload.current_password, payload.new_password)
     if not updated:

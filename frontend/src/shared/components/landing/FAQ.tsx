@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type FAQItemProps = {
@@ -13,32 +12,32 @@ type FAQItemProps = {
 
 function FAQItem({ question, answer, isOpen, onClick }: FAQItemProps) {
     return (
-        <div className="border-b border-gray-100 last:border-0">
+        <div className="border-b-2 border-[#1a1a2e] last:border-0">
             <button
                 onClick={onClick}
-                className="w-full py-6 flex items-center justify-between text-left group transition-all"
+                className="w-full py-5 flex items-center justify-between text-left group transition-all"
             >
                 <span className={cn(
-                    "text-lg font-semibold transition-colors duration-200",
-                    isOpen ? "text-[#2f2a84]" : "text-gray-900 group-hover:text-[#2f2a84]/70"
+                    "font-['Press_Start_2P'] text-[8px] tracking-normal transition-colors duration-75",
+                    isOpen ? "text-[#0055ff]" : "text-[#1a1a2e] group-hover:text-[#0055ff]"
                 )}>
                     {question}
                 </span>
-                <div className={cn(
-                    "size-8 rounded-full flex items-center justify-center transition-all duration-300",
-                    isOpen ? "bg-[#2f2a84]/10 text-[#2f2a84] rotate-180" : "bg-gray-50 text-gray-400"
+                <span className={cn(
+                    "font-['Press_Start_2P'] text-[10px] size-7 flex items-center justify-center border-2 border-[#1a1a2e] transition-all",
+                    isOpen ? "bg-[#0055ff] text-white rotate-45" : "bg-white text-[#1a1a2e]"
                 )}>
-                    {isOpen ? <Minus className="size-4" /> : <Plus className="size-4" />}
-                </div>
+                    +
+                </span>
             </button>
             <div
                 className={cn(
-                    "grid transition-all duration-300 ease-in-out",
-                    isOpen ? "grid-rows-[1fr] opacity-100 mb-6" : "grid-rows-[0fr] opacity-0"
+                    "grid transition-all duration-75",
+                    isOpen ? "grid-rows-[1fr] opacity-100 mb-5" : "grid-rows-[0fr] opacity-0"
                 )}
             >
                 <div className="overflow-hidden">
-                    <p className="text-gray-600 leading-relaxed font-medium">
+                    <p className="font-['VT323'] text-xl text-[#888888] leading-tight">
                         {answer}
                     </p>
                 </div>
@@ -52,44 +51,32 @@ export function FAQ() {
 
     const faqs = [
         {
-            question: "Posso cancelar a qualquer momento?",
-            answer: "Sim. Você pode cancelar nas configurações. Não há fidelidade.",
+            question: "POSSO CANCELAR A QUALQUER MOMENTO?",
+            answer: "Sim. Voce pode cancelar nas configuracoes. Nao ha fidelidade.",
         },
         {
-            question: "O que acontece se eu atingir meu limite mensal?",
-            answer: "Você pode fazer upgrade ou aguardar renovação do ciclo.",
-        },
-        {
-            question: "Como funciona o plano anual?",
-            answer: "O plano anual oferece desconto equivalente a 2 meses gratuitos e é cobrado uma vez por ano.",
-        },
-        {
-            question: "Posso mudar de plano depois?",
-            answer: "Sim. Upgrade ou downgrade pode ser feito a qualquer momento.",
-        },
-        {
-            question: "Meus dados ficam salvos?",
+            question: "MEUS DADOS FICAM SALVOS?",
             answer: "Sim. Seus resumos e flashcards permanecem salvos enquanto sua conta estiver ativa.",
         },
         {
-            question: "Existe garantia?",
-            answer: "Caso não esteja satisfeito, você pode cancelar dentro de 7 dias.",
+            question: "EXISTE GARANTIA?",
+            answer: "Caso nao esteja satisfeito, voce pode cancelar dentro de 7 dias.",
         },
     ];
 
     return (
-        <section className="w-full py-24 px-6 bg-white border-t border-gray-50">
+        <section className="w-full py-24 px-6 bg-white border-t-3 border-[#1a1a2e]">
             <div className="max-w-3xl mx-auto">
-                <div className="text-center mb-16">
-                    <h2 className="text-3xl md:text-4xl font-black tracking-tight mb-4 text-gray-900">
-                        Perguntas Frequentes
+                <div className="text-center mb-16 space-y-4">
+                    <h2 className="font-['Press_Start_2P'] text-2xl md:text-3xl text-[#1a1a2e] tracking-normal">
+                        FAQ
                     </h2>
-                    <p className="text-lg text-muted-foreground font-medium">
-                        Tire suas dúvidas antes de começar.
+                    <p className="font-['VT323'] text-2xl text-[#888888]">
+                        Tire suas duvidas antes de comecar.
                     </p>
                 </div>
 
-                <div className="bg-white rounded-3xl border border-gray-100 p-2 md:p-8 shadow-sm">
+                <div className="bg-white border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e] p-2 md:p-8">
                     {faqs.map((faq, index) => (
                         <FAQItem
                             key={index}

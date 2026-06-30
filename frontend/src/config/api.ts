@@ -32,7 +32,8 @@ export interface User {
     last_name?: string;
     full_name?: string;
     role: string;
-    tier: number;
+    xp: number;
+    level: number;
     created_at: string;
     is_active: boolean;
     preferences: UserPreferences;
@@ -161,6 +162,9 @@ export interface UserStats {
     week_growth_pct: number;
     weekly_goal: number;
     weekly_progress_pct: number;
+    xp: number;
+    level: number;
+    xp_to_next: number;
 }
 
 export interface ActiveSession {
@@ -279,8 +283,10 @@ export const VideoService = {
         return response.data;
     },
 
-    list: async () => {
-        const response = await api.get<{ videos: Video[], count: number }>("/videos");
+    list: async (page: number = 1, pageSize: number = 20) => {
+        const response = await api.get<{ videos: Video[], count: number }>("/videos", {
+            params: { page, page_size: pageSize },
+        });
         return response.data;
     },
 
@@ -372,8 +378,10 @@ export const VideoService = {
         };
     },
 
-    listStudies: async () => {
-        const response = await api.get<{ studies: StudyItem[]; count: number }>("/studies");
+    listStudies: async (page: number = 1, pageSize: number = 20) => {
+        const response = await api.get<{ studies: StudyItem[]; count: number }>("/studies", {
+            params: { page, page_size: pageSize },
+        });
         return response.data;
     },
 

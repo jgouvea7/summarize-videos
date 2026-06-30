@@ -1,233 +1,254 @@
-import { motion } from "framer-motion";
-import { ArrowRight, Video, Clock, Zap, Globe, Sparkles, Layout, Shield, Search, TrendingUp } from "lucide-react";
-import { Pricing } from "@/shared/components/landing/Pricing";
-import { FAQ } from "@/shared/components/landing/FAQ";
+import { BookOpen, Zap, Trophy, Users, BadgeCheck, Wand2, Brain, Gamepad2, Share2, Shield, Sparkles, ScrollText, Crown, Rocket } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/shared/components/ui";
 
 export function LandingPage() {
-    return (
-        <div className="flex flex-col items-center w-full bg-slate-50/30 selection:bg-slate-900 selection:text-white">
-            {/* Nav */}
-            <nav className="w-full max-w-7xl px-6 py-8 flex justify-between items-center z-50">
-                <div className="flex items-center gap-2.5">
-                    <div className="size-9 bg-[#2f2a84] rounded-xl flex items-center justify-center shadow-lg shadow-[#2f2a84]/10">
-                        <Video size={20} className="text-white" strokeWidth={1.5} />
-                    </div>
-                    <span className="text-xl font-bold tracking-tight text-slate-900 italic">Summarize.</span>
-                </div>
-                <div className="hidden md:flex items-center gap-10">
-                    <div className="flex items-center gap-8 text-[13px] font-bold uppercase tracking-widest text-slate-400">
-                        <a href="#features" className="hover:text-slate-900 transition-colors">Funcionalidades</a>
-                        <a href="#how-it-works" className="hover:text-slate-900 transition-colors">Como Funciona</a>
-                        <a href="#pricing" className="hover:text-slate-900 transition-colors">Preços</a>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <Link href="/login" className="text-[13px] font-bold uppercase tracking-widest text-slate-900 hover:opacity-70 transition-opacity px-4">
-                            Entrar
-                        </Link>
-                        <Button
-                            onClick={() => window.location.href = "/register"}
-                            className="rounded-xl px-8 shadow-xl shadow-slate-900/10"
-                        >
-                            Começar Agora
-                        </Button>
-                    </div>
-                </div>
-            </nav>
-
-            {/* Hero Section */}
-            <section className="w-full pt-16 pb-24 md:pt-28 md:pb-40 flex flex-col items-center text-center px-6 relative overflow-hidden">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] -z-10 bg-[radial-gradient(circle_at_center,#2f2a84_0%,transparent_70%)] opacity-10" />
-
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                    className="max-w-4xl"
-                >
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white text-slate-900 text-[10px] font-bold uppercase tracking-[0.2em] mb-10 border border-slate-200 shadow-sm">
-                        <Sparkles size={12} className="text-amber-500 fill-amber-500" />
-                        <span>Inteligência para o seu estudo</span>
-                    </div>
-
-                    <h1 className="text-5xl md:text-[80px] font-bold tracking-[-0.04em] mb-10 leading-[1] text-slate-900">
-                        Aprenda em minutos o que{" "}
-                        <span className="text-brand-900">
-                            levaria horas de vídeo.
-                        </span>
-                    </h1>
-
-                    <p className="text-lg md:text-xl text-slate-500 mb-14 max-w-2xl mx-auto leading-relaxed font-medium">
-                        Transforme qualquer vídeo do YouTube em material de estudo de alto nível:
-                        resumos técnicos, insights-chave e flashcards automáticos.
-                    </p>
-
-                    <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
-                        <Button
-                            onClick={() => window.location.href = "/register"}
-                            size="lg"
-                            className="w-full sm:w-auto px-12 h-16 rounded-2xl text-[13px] uppercase tracking-widest"
-                        >
-                            Criar Meu Plano de Estudo <ArrowRight size={18} className="ml-2" />
-                        </Button>
-                        <Button
-                            variant="outline"
-                            onClick={() => window.location.href = "/login"}
-                            size="lg"
-                            className="w-full sm:w-auto px-12 h-16 rounded-2xl text-[13px] uppercase tracking-widest shadow-sm"
-                        >
-                            Já tenho conta
-                        </Button>
-                    </div>
-
-                    <div className="mt-28 relative w-full aspect-[16/9.5] rounded-[2.5rem] border border-slate-200 bg-white shadow-[0_40px_100px_-20px_rgba(0,0,0,0.08)] overflow-hidden p-1.5 grayscale-[0.2] hover:grayscale-0 transition-all duration-700">
-                        <div className="h-full w-full rounded-[2.2rem] bg-slate-50 border border-slate-100 flex flex-col overflow-hidden">
-                            <div className="h-12 border-b border-slate-100 flex items-center px-8 gap-2 bg-white">
-                                <div className="size-2.5 rounded-full bg-slate-200" />
-                                <div className="size-2.5 rounded-full bg-slate-200" />
-                                <div className="size-2.5 rounded-full bg-slate-200" />
-                            </div>
-                            <div className="flex-1 flex items-center justify-center p-12 bg-gradient-to-br from-white to-slate-50">
-                                <div className="w-full max-w-xl p-10 rounded-[2rem] bg-white border border-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.04)] relative overflow-hidden">
-                                    <div className="h-14 w-full bg-slate-50 rounded-xl border border-slate-200 flex items-center px-5 gap-3 text-sm text-slate-400 font-medium">
-                                        <Search size={18} strokeWidth={1.5} />
-                                        youtube.com/watch?v=...
-                                    </div>
-                                    <div className="mt-10 flex gap-4">
-                                        <div className="h-12 flex-1 bg-[#2f2a84] rounded-xl shadow-lg ring-4 ring-[#2f2a84]/5" />
-                                        <div className="size-12 bg-slate-100 rounded-xl border border-slate-200" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </motion.div>
-            </section>
-
-            {/* Value Props */}
-            <section className="w-full py-20 border-y border-slate-100 bg-white">
-                <div className="max-w-6xl mx-auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-12 text-center">
-                    {[
-                        { label: "Velocidade", value: "Minutos", sub: "Insights entregues rápido" },
-                        { label: "Scope", value: "Universal", sub: "Qualquer link do YouTube" },
-                        { label: "Precisão", value: "Clareza", sub: "Notas e pontos práticos" },
-                        { label: "Retenção", value: "Flashcards", sub: "Fixação via memória ativa" }
-                    ].map((item, i) => (
-                        <div key={i} className="space-y-1">
-                            <div className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em]">{item.label}</div>
-                            <div className="text-3xl font-bold tracking-tight text-brand-900">{item.value}</div>
-                            <div className="text-[11px] text-slate-500 font-medium">{item.sub}</div>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-            {/* How it Works Section */}
-            <section id="how-it-works" className="w-full py-32 px-6 max-w-6xl mx-auto">
-                <div className="text-center mb-24 space-y-4">
-                    <h2 className="text-4xl font-bold tracking-tight text-slate-900">Do link ao estudo em 3 passos</h2>
-                    <p className="text-slate-500 font-medium max-w-lg mx-auto">Um fluxo pensado para alta performance cognitiva.</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    {[
-                        { step: "01", title: "Cole o link", desc: "Adicione a URL do conteúdo que você quer dominar." },
-                        { step: "02", title: "Processamento IA", desc: "Nossa tecnologia isola o conhecimento e estrutura a explicação." },
-                        { step: "03", title: "Retenção Total", desc: "Estude resumos técnicos e pratique com flashcards personalizados." }
-                    ].map((step, i) => (
-                        <div key={i} className="relative p-10 rounded-[2rem] bg-white border border-slate-100 hover:border-slate-300 transition-all group overflow-hidden shadow-sm">
-                            <div className="text-8xl font-black text-slate-50 absolute -top-4 -right-4 select-none group-hover:text-slate-100 transition-colors pointer-events-none">{step.step}</div>
-                            <h3 className="text-xl font-bold mb-4 text-brand-900 relative z-10">{step.title}</h3>
-                            <p className="text-slate-500 leading-relaxed font-medium relative z-10">{step.desc}</p>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-            {/* Features Section */}
-            <section id="features" className="w-full py-32 px-6 bg-brand-gradient text-white rounded-[4rem] my-10 max-w-[calc(100%-2rem)] md:max-w-7xl mx-auto overflow-hidden relative border border-[#2f2a84]/50">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(214,211,255,0.05),transparent_50%)]" />
-
-                <div className="max-w-6xl mx-auto relative z-10">
-                    <div className="mb-24 text-center md:text-left">
-                        <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-6 text-[#f3f1ff]">Aprendizagem estruturada, <br />não apenas resumos.</h2>
-                        <p className="text-[#d6d3ff] font-medium max-w-lg leading-relaxed">Ferramentas desenhadas para profissionais e estudantes que levam seu tempo a sério.</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {[
-                            {
-                                icon: <Clock size={24} />,
-                                title: "Eficiência Pura",
-                                description: "Foque nos 20% do conteúdo que geram 80% do resultado prático."
-                            },
-                            {
-                                icon: <Globe size={24} />,
-                                title: "Suporte Universal",
-                                description: "Compatível com aulas, vlogs técnicos, palestras e entrevistas densas."
-                            },
-                            {
-                                icon: <Zap size={24} />,
-                                title: "Velocidade Real",
-                                description: "Processamento paralelo que entrega resultados em fração do tempo do vídeo."
-                            },
-                            {
-                                icon: <Layout size={24} />,
-                                title: "Formato Editorial",
-                                description: "Conteúdo organizado como um artigo técnico, facilitando a leitura e busca."
-                            },
-                            {
-                                icon: <Shield size={24} />,
-                                title: "Privacidade Superior",
-                                description: "Seus resumos e notas são sua propriedade intelectual, protegidos e acessíveis."
-                            },
-                            {
-                                icon: <TrendingUp size={24} />,
-                                title: "Track de Progresso",
-                                description: "Acompanhe quanto tempo você salvou e o volume de conhecimento absorvido."
-                            }
-                        ].map((feature, i) => (
-                            <div key={i} className="p-10 rounded-[2rem] bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all">
-                                <div className="mb-8 p-3.5 bg-white/10 text-[#d6d3ff] rounded-2xl w-fit border border-white/10">{feature.icon}</div>
-                                <h3 className="text-lg font-bold mb-3 text-[#f3f1ff]">{feature.title}</h3>
-                                <p className="text-[#d6d3ff] text-sm leading-relaxed font-medium">{feature.description}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            <Pricing />
-
-            <FAQ />
-
-            <footer className="w-full py-20 px-6 border-t border-slate-100 bg-white">
-                <div className="max-w-7xl mx-auto flex flex-col items-center justify-center gap-10">
-                    <div className="flex items-center gap-2.5 grayscale opacity-50">
-                        <div className="size-8 bg-[#2f2a84] rounded-lg flex items-center justify-center">
-                            <Video size={16} className="text-white" />
-                        </div>
-                        <span className="text-lg font-bold tracking-tight italic">Summarize.</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-4">
-                        <Link href="/terms" className="text-[11px] font-bold uppercase tracking-widest text-slate-400 hover:text-slate-900 transition-all">
-                            Termos de Uso
-                        </Link>
-                        <Link href="/privacy" className="text-[11px] font-bold uppercase tracking-widest text-slate-400 hover:text-slate-900 transition-all">
-                            Política de Privacidade
-                        </Link>
-                        <a href="mailto:contato@seudominio.com" className="text-[11px] font-bold uppercase tracking-widest text-slate-400 hover:text-slate-900 transition-all">
-                            Contato
-                        </a>
-                    </div>
-
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-300">
-                        &copy; {new Date().getFullYear()} Summarize. Todos os direitos reservados.
-                    </p>
-                </div>
-            </footer>
+  return (
+    <div className="flex flex-col items-center w-full bg-[#e8f4f8] selection:bg-[#0055ff] selection:text-white overflow-hidden pixel-grid-bg">
+      <nav className="w-full max-w-7xl px-6 py-5 flex justify-between items-center z-50 relative">
+        <div className="flex items-center gap-3">
+            <div className="size-9 bg-[#0055ff] border-2 border-[#1a1a2e] flex items-center justify-center">
+              <BookOpen size={18} className="text-white" strokeWidth={2.5} />
+            </div>
+            <span className="font-['Press_Start_2P'] text-[10px] tracking-normal text-[#1a1a2e]">
+              GRIMOIRE<span className="text-[#0055ff]">*</span>
+            </span>
         </div>
-    );
+        <div className="hidden md:flex items-center gap-8">
+          <div className="flex items-center gap-6">
+            <a href="#features" className="font-['Press_Start_2P'] text-[8px] text-[#888888] hover:text-[#0055ff] transition-colors tracking-normal">POWER-UPS</a>
+            <a href="#how-it-works" className="font-['Press_Start_2P'] text-[8px] text-[#888888] hover:text-[#0055ff] transition-colors tracking-normal">COMO JOGAR</a>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link href="/login" className="font-['Press_Start_2P'] text-[8px] text-[#1a1a2e] hover:text-[#0055ff] transition-colors px-4 tracking-normal">
+              ENTRAR
+            </Link>
+            <Button onClick={() => window.location.href = "/register"} variant="primary" size="sm">
+              COMECAR
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      <section className="w-full pt-16 pb-24 md:pt-24 md:pb-40 flex flex-col items-center text-center px-6 relative overflow-hidden">
+        <div className="absolute inset-0 -z-10">
+          <div className="absolute top-10 left-[5%] size-2 bg-[#0055ff] animate-pixel-float" />
+          <div className="absolute top-20 right-[10%] size-3 bg-[#0066ff] animate-pixel-float" style={{ animationDelay: "0.3s" }} />
+          <div className="absolute bottom-40 left-[8%] size-2 bg-[#ffcc00] animate-pixel-float" style={{ animationDelay: "0.6s" }} />
+          <div className="absolute bottom-60 right-[12%] size-2.5 bg-[#00cc44] animate-pixel-float" style={{ animationDelay: "0.9s" }} />
+          <div className="absolute top-1/3 left-1/4 size-1.5 bg-[#0055ff] animate-pixel-float" style={{ animationDelay: "0.4s" }} />
+          <div className="absolute top-2/3 right-1/3 size-1.5 bg-[#0066ff] animate-pixel-float" style={{ animationDelay: "0.7s" }} />
+        </div>
+
+        <div className="max-w-4xl relative">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white border-2 border-[#1a1a2e] mb-10">
+            <Rocket size={10} className="text-[#0055ff]" strokeWidth={2.5} />
+            <span className="font-['Press_Start_2P'] text-[7px] text-[#1a1a2e] tracking-normal">
+              SISTEMA IA DE APRENDIZAGEM
+            </span>
+            <Sparkles size={8} className="text-[#ffcc00]" strokeWidth={2.5} />
+          </div>
+
+          <h1 className="font-['Press_Start_2P'] text-3xl md:text-6xl mb-8 leading-[1.3] text-[#1a1a2e] tracking-normal">
+            TRANSFORME
+            <br />
+            VIDEOS EM
+            <br />
+            <span className="text-[#0055ff]">PODER</span>
+          </h1>
+
+          <p className="font-['VT323'] text-2xl md:text-3xl text-[#888888] mb-12 max-w-2xl mx-auto leading-tight">
+            Cole qualquer link do YouTube e receba resumos, flashcards e quizzes gerados por IA. Seu novo sistema de aprendizado.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
+            <Button
+              onClick={() => window.location.href = "/register"}
+              size="xl"
+              variant="primary"
+              icon={Wand2}
+            >
+              PRESS START
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => window.location.href = "#how-it-works"}
+              size="xl"
+            >
+              VER COMO JOGA
+            </Button>
+          </div>
+
+          <div className="mt-24 relative w-full aspect-[16/9.5] bg-white border-3 border-[#1a1a2e] shadow-[6px_6px_0_#1a1a2e] overflow-hidden">
+            <div className="h-full w-full border-2 border-[#1a1a2e] bg-[#e8f4f8] flex flex-col overflow-hidden">
+              <div className="h-10 border-b-3 border-[#1a1a2e] flex items-center px-6 gap-2 bg-white">
+                <div className="size-3 bg-[#0055ff]" />
+                <div className="size-3 bg-[#ffcc00]" />
+                <div className="size-3 bg-[#00cc44]" />
+                <div className="ml-4 font-['VT323'] text-lg text-[#888888]">[GRIMOIRE] DASHBOARD</div>
+              </div>
+              <div className="flex-1 flex items-center justify-center p-8 md:p-12 bg-white">
+                <div className="w-full max-w-xl p-8 bg-white border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e] relative overflow-hidden">
+                  <div className="flex items-center gap-3 mb-8">
+                    <div className="size-10 bg-[#0055ff] border-2 border-[#1a1a2e] flex items-center justify-center">
+                      <Wand2 size={18} className="text-white" strokeWidth={2.5} />
+                    </div>
+                    <div className="text-left">
+                      <div className="font-['Press_Start_2P'] text-[8px] text-[#1a1a2e]">RESUMO GERADO</div>
+                      <div className="font-['Press_Start_2P'] text-[6px] text-[#888888]">IA &bull; CONCLUIDO</div>
+                    </div>
+                    <div className="ml-auto flex gap-1">
+                      <div className="size-7 bg-[#e8f4f8] border-2 border-[#1a1a2e] flex items-center justify-center">
+                        <Sparkles size={10} className="text-[#ffcc00]" />
+                      </div>
+                      <div className="size-7 bg-[#e8f4f8] border-2 border-[#1a1a2e] flex items-center justify-center">
+                        <Share2 size={10} className="text-[#0066ff]" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="h-3 w-full bg-[#e8f4f8] border border-[#1a1a2e]" />
+                    <div className="h-3 w-4/5 bg-[#e8f4f8] border border-[#1a1a2e]" />
+                    <div className="h-3 w-3/5 bg-[#e8f4f8] border border-[#1a1a2e]" />
+                    <div className="h-3 w-full bg-[#e8f4f8] border border-[#1a1a2e]" />
+                    <div className="h-3 w-2/3 bg-[#e8f4f8] border border-[#1a1a2e]" />
+                  </div>
+                  <div className="mt-6 flex gap-3">
+                    <div className="px-5 py-2.5 bg-[#0055ff] border-2 border-[#1a1a2e] text-white font-['Press_Start_2P'] text-[7px] shadow-[2px_2px_0_#1a1a2e]">
+                      GERAR FLASHCARDS
+                    </div>
+                    <div className="px-5 py-2.5 bg-white border-2 border-[#1a1a2e] text-[#1a1a2e] font-['Press_Start_2P'] text-[7px]">
+                      CRIAR QUIZ
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" className="w-full py-24 px-6 max-w-7xl mx-auto">
+        <div className="text-center mb-16 space-y-4">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white border-2 border-[#1a1a2e]">
+            <Zap size={10} className="text-[#0055ff]" strokeWidth={2.5} />
+            <span className="font-['Press_Start_2P'] text-[7px] text-[#1a1a2e] tracking-normal">POWER-UPS</span>
+          </div>
+          <h2 className="font-['Press_Start_2P'] text-2xl md:text-3xl text-[#1a1a2e] tracking-normal">
+            SEUS <span className="text-[#0055ff]">POWER-UPS</span>
+          </h2>
+          <p className="font-['VT323'] text-2xl text-[#888888] max-w-xl mx-auto">
+            Cada ferramenta eh um upgrade no seu poder
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[
+            { icon: Wand2, title: "RESUMO AUTO.", desc: "Transforme horas de video em minutos de leitura com resumos inteligentes.", color: "#0055ff" },
+            { icon: Brain, title: "CARDS INTELIG.", desc: "Flashcards gerados automaticamente para revisao espacada.", color: "#0066ff" },
+            { icon: Gamepad2, title: "QUIZ INTERATIVO", desc: "Teste seus conhecimentos com quizzes personalizados por video.", color: "#ffcc00" },
+            { icon: Share2, title: "COMPARTILHAR", desc: "Compartilhe resumos e colecoes com amigos e colegas.", color: "#00cc44" },
+            { icon: Zap, title: "VELOC. MAXIMA", desc: "Processamento em segundos. Resultado na hora que voce precisa.", color: "#0055ff" },
+            { icon: Shield, title: "PRIVACIDADE", desc: "Seus dados e resumos sao protegidos com criptografia.", color: "#0066ff" },
+          ].map((feature, i) => (
+            <div
+              key={i}
+              className="p-8 bg-white border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e] hover:shadow-[6px_6px_0_#1a1a2e] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all relative overflow-hidden"
+            >
+              <div className="size-14 border-2 border-[#1a1a2e] flex items-center justify-center mb-6" style={{ backgroundColor: feature.color }}>
+                <feature.icon size={24} strokeWidth={2} className="text-white" />
+              </div>
+              <h3 className="font-['Press_Start_2P'] text-[9px] mb-3 text-[#1a1a2e] tracking-normal">{feature.title}</h3>
+              <p className="font-['VT323'] text-xl text-[#888888] leading-tight">{feature.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="how-it-works" className="relative w-full py-24 px-6 overflow-hidden">
+        <div className="absolute inset-0 bg-white -z-10" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[radial-gradient(circle_at_center,#0055ff_0%,transparent_70%)] opacity-[0.03] -z-10" />
+
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16 space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#e8f4f8] border-2 border-[#1a1a2e]">
+              <Crown size={10} className="text-[#0066ff]" strokeWidth={2.5} />
+              <span className="font-['Press_Start_2P'] text-[7px] text-[#1a1a2e] tracking-normal">MISSAO PRINCIPAL</span>
+            </div>
+            <h2 className="font-['Press_Start_2P'] text-2xl md:text-3xl text-[#1a1a2e] tracking-normal">
+              SUA JORNADA EM <span className="text-[#0066ff]">3 PASSOS</span>
+            </h2>
+            <p className="font-['VT323'] text-2xl text-[#888888] max-w-lg mx-auto">
+              Do link ao dominio do conteudo em minutos
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+            <div className="hidden md:block absolute top-12 left-[calc(16.66%+2rem)] right-[calc(16.66%+2rem)] h-1 bg-[#1a1a2e]" />
+
+            {[
+              { icon: Zap, title: "LINK", desc: "Adicione a URL do video do YouTube que voce quer estudar.", color: "#0055ff", step: "1" },
+              { icon: Sparkles, title: "PROCESSADOR", desc: "Nossa inteligencia artificial analisa e estrutura o conteudo.", color: "#0066ff", step: "2" },
+              { icon: ScrollText, title: "APRENDIZADO", desc: "Acesse resumos, flashcards e quizzes prontos para revisar.", color: "#00cc44", step: "3" },
+            ].map((step, i) => (
+              <div
+                key={i}
+                className="relative p-8 md:p-10 bg-white border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e] hover:shadow-[6px_6px_0_#1a1a2e] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all"
+              >
+                <div className="size-14 border-2 border-[#1a1a2e] flex items-center justify-center mb-6 mx-auto" style={{ backgroundColor: `${step.color}20` }}>
+                  <step.icon size={24} strokeWidth={2} style={{ color: step.color }} />
+                </div>
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 size-8 flex items-center justify-center text-white font-['Press_Start_2P'] text-[10px] border-2 border-[#1a1a2e]" style={{ backgroundColor: step.color }}>
+                  {step.step}
+                </div>
+                <h3 className="font-['Press_Start_2P'] text-[9px] mb-3 text-[#1a1a2e] text-center mt-2 tracking-normal">{step.title}</h3>
+                <p className="font-['VT323'] text-xl text-[#888888] text-center leading-tight">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center mt-16">
+            <Button
+              onClick={() => window.location.href = "/register"}
+              variant="primary"
+              size="lg"
+              icon={Rocket}
+            >
+              INICIAR JORNADA
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="w-full py-12 px-6 border-t-3 border-[#1a1a2e] bg-white">
+        <div className="max-w-7xl mx-auto flex flex-col items-center justify-center gap-6">
+          <div className="flex items-center gap-2.5">
+            <div className="size-8 bg-[#0055ff] border-2 border-[#1a1a2e] flex items-center justify-center">
+              <BookOpen size={14} className="text-white" strokeWidth={2.5} />
+            </div>
+            <span className="font-['Press_Start_2P'] text-[9px] text-[#1a1a2e] tracking-normal">
+              GRIMOIRE<span className="text-[#0055ff]">*</span>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-12 gap-y-4">
+            <Link href="/terms" className="font-['Press_Start_2P'] text-[7px] text-[#888888] hover:text-[#0055ff] transition-all tracking-normal">
+              TERMOS
+            </Link>
+            <Link href="/privacy" className="font-['Press_Start_2P'] text-[7px] text-[#888888] hover:text-[#0055ff] transition-all tracking-normal">
+              PRIVACIDADE
+            </Link>
+            <a href="mailto:contato@seudominio.com" className="font-['Press_Start_2P'] text-[7px] text-[#888888] hover:text-[#0055ff] transition-all tracking-normal">
+              CONTATO
+            </a>
+          </div>
+
+          <p className="font-['Press_Start_2P'] text-[6px] text-[#cccccc] tracking-normal">
+            &copy; {new Date().getFullYear()} GRIMOIRE. TODOS OS DIREITOS RESERVADOS.
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
 }

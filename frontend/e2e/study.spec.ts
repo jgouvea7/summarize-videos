@@ -3,12 +3,12 @@ import { test, expect } from "@playwright/test";
 test.describe("Study Pages (unauthenticated)", () => {
   test("should redirect to landing from /study", async ({ page }) => {
     await page.goto("/study");
-    await expect(page.locator("text=Aprenda em minutos")).toBeVisible();
+    await expect(page.locator("text=Transforme vídeos em")).toBeVisible();
   });
 
   test("should redirect to landing from /study/fake-id", async ({ page }) => {
     await page.goto("/study/fake-id");
-    await expect(page.locator("text=Aprenda em minutos")).toBeVisible();
+    await expect(page.locator("text=Transforme vídeos em")).toBeVisible();
   });
 });
 
@@ -54,8 +54,8 @@ test.describe("Study Pages (authenticated)", () => {
     });
 
     await page.goto("/study");
-    await expect(page.locator("text=Sessões de Estudo")).toBeVisible();
-    await expect(page.locator("text=Revise seus vídeos")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Estudos" })).toBeVisible();
+    await expect(page.locator("text=Revise com flashcards")).toBeVisible();
   });
 
   test("should show empty state for studies", async ({ page }) => {

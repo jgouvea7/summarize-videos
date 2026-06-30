@@ -1,20 +1,26 @@
 import re
-import time
+import asyncio
 import logging
 import os
 from urllib.parse import urlparse, parse_qs
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
-import httpx
+from fastapi import FastAPI, HTTPException, Header
 
 from dto.process_dto import ProcessRequest, ProcessResponse
 from app.routes import study
-from services.download import download_audio, get_audio_duration
-from services.transcribe import transcribe_audio
-from services.summarize import summarize_text
-from utils.cleanup import temporary_workspace
+from services.pipeline import run_pipeline
+from services.queue_consumer import (
+    run_queue_consumer,
+    handle_video_message,
+    handle_flashcard_message,
+    handle_quiz_message,
+    send_progress as notify_backend_progress,
+)
 from utils.load_model import preload_model
+from prometheus_fastapi_instrumentator import Instrumentator
 
+INTERNAL_TOKEN = os.getenv("INTERNAL_SERVICE_TOKEN", "")
 
 logging.basicConfig(
     level=logging.INFO,
@@ -22,21 +28,29 @@ logging.basicConfig(
 )
 logger = logging.getLogger("ia-service")
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    preload_model()
+    tasks = [
+        asyncio.create_task(run_queue_consumer("video_processing", handle_video_message)),
+        asyncio.create_task(run_queue_consumer("flashcard_generation", handle_flashcard_message)),
+        asyncio.create_task(run_queue_consumer("quiz_generation", handle_quiz_message)),
+    ]
+    yield
+    for t in tasks:
+        t.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
 
 app = FastAPI(
     title="IA Service",
     description="Microservice for YouTube video AI processing (download, transcription, summarization)",
     version="1.0.0",
+    lifespan=lifespan
 )
 
-# Register routers
 app.include_router(study.router)
 
-
-@app.on_event("startup")
-async def startup_event():
-    preload_model()
-
+Instrumentator().instrument(app).expose(app)
 
 def extract_video_id(url: str) -> str:
     if "youtu.be/" in url:
@@ -54,7 +68,7 @@ def extract_video_id(url: str) -> str:
         if match:
             return match.group(1)
 
-    raise ValueError(f"Could not extract video ID from URL: {url}")
+    raise ValueError("Could not extract video ID from URL")
 
 
 @app.get("/health")
@@ -62,74 +76,31 @@ async def health_check():
     return {"status": "healthy", "service": "ia-service"}
 
 
-async def notify_backend_progress(video_id: str, stage: str, progress: int, message: str) -> None:
-    backend_url = os.getenv("BACKEND_INTERNAL_URL", "http://api:8000/api/v1")
-    internal_token = os.getenv("INTERNAL_SERVICE_TOKEN", "internal-dev-token")
-    status = "processing"
-    if stage == "completed":
-        status = "completed"
-    elif stage in {"error", "failed"}:
-        status = "error"
-
-    payload = {
-        "status": status,
-        "progress": max(0, min(100, int(progress))),
-        "stage": stage,
-        "message": message,
-    }
-
-    logger.info(f"[{video_id}] Progress: {stage} ({progress}%) — {message}")
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:
-            response = await client.post(
-                f"{backend_url}/internal/videos/{video_id}/progress",
-                json=payload,
-                headers={"X-Internal-Token": internal_token},
-            )
-        if response.status_code >= 400:
-            logger.warning(
-                f"[{video_id}] Backend progress sync failed ({response.status_code}): {response.text}"
-            )
-    except Exception as exc:
-        logger.warning(f"[{video_id}] Backend progress sync error: {exc}")
-
-
 @app.post("/process", response_model=ProcessResponse)
-async def process_video(request: ProcessRequest):
+async def process_video(
+    request: ProcessRequest,
+    x_internal_token: str = Header(default="", alias="X-Internal-Token"),
+):
+    import time
+    if INTERNAL_TOKEN and x_internal_token != INTERNAL_TOKEN:
+        raise HTTPException(status_code=401, detail="Invalid internal token")
+
     url = request.youtube_url
     start = time.time()
     video_id = "unknown"
 
     if not (url.startswith("http://") or url.startswith("https://")):
-        raise HTTPException(status_code=400, detail="Invalid URL — must be a YouTube link")
+        raise HTTPException(status_code=400, detail="Invalid URL")
 
     try:
         video_id = extract_video_id(url)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid YouTube URL")
 
     try:
-        await notify_backend_progress(video_id, "downloading", 15, "Baixando áudio...")
-
-        with temporary_workspace() as workspace:
-            logger.info(f"[{video_id}] Downloading audio...")
-            audio_path, title = download_audio(url, workspace)
-
-            duration = get_audio_duration(audio_path)
-            logger.info(f"[{video_id}] Audio duration: {duration:.1f}s")
-
-            await notify_backend_progress(video_id, "transcribing", 30, "Transcrevendo áudio...")
-
-            logger.info(f"[{video_id}] Transcribing audio...")
-            transcription = transcribe_audio(audio_path)
-            logger.info(f"[{video_id}] Transcription complete ({len(transcription)} chars)")
-
-            await notify_backend_progress(video_id, "summarizing", 65, "Gerando resumo...")
-
-            logger.info(f"[{video_id}] Summarizing text...")
-            summary = summarize_text(transcription, duration)
-            logger.info(f"[{video_id}] Summary complete ({len(summary)} chars)")
-
+        title, duration, summary = await run_pipeline(
+            video_id, url, progress_callback=notify_backend_progress,
+        )
         await notify_backend_progress(video_id, "completed", 100, "Concluído")
 
         elapsed = time.time() - start
@@ -152,12 +123,12 @@ async def process_video(request: ProcessRequest):
                 pass
         raise
     except Exception as e:
-        logger.error(f"[{video_id}] Pipeline failed: {e}", exc_info=True)
+        logger.error(f"[{video_id}] Pipeline failed", exc_info=True)
         try:
             await notify_backend_progress(video_id, "error", 100, "Falha no processamento")
         except Exception:
             pass
-        raise HTTPException(status_code=500, detail=f"Processing failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Processing failed")
 
 
 

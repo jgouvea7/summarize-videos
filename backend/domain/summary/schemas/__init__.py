@@ -1,5 +1,13 @@
 from .flashcard import FlashcardListResponse, FlashcardResponse
-from .progress import InternalProgressUpdateRequest, ProcessingStatusResponse, ProgressResponse, VideoProcessingStatusResponse
+from .progress import (
+    InternalCompleteRequest,
+    InternalFlashcardCompleteRequest,
+    InternalProgressUpdateRequest,
+    InternalQuizCompleteRequest,
+    ProcessingStatusResponse,
+    ProgressResponse,
+    VideoProcessingStatusResponse,
+)
 from .quiz import (
     QuizAnswerItem,
     QuizAttemptResponse,
@@ -25,7 +33,10 @@ __all__ = [
     "DeleteResponse",
     "FlashcardListResponse",
     "FlashcardResponse",
+    "InternalCompleteRequest",
+    "InternalFlashcardCompleteRequest",
     "InternalProgressUpdateRequest",
+    "InternalQuizCompleteRequest",
     "ProgressResponse",
     "ProcessingStatusResponse",
     "QuizAnswerItem",

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Loader2, Mail, Lock, User, ArrowRight } from "lucide-react";
+import { Loader2, Mail, Lock, User, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { Button } from "@/shared/components/ui";
 
 export default function RegisterPage() {
     const [email, setEmail] = useState("");
@@ -23,23 +23,23 @@ export default function RegisterPage() {
         setError(null);
 
         if (!acceptedTerms) {
-            setError("Você precisa aceitar os Termos de Uso e a Política de Privacidade.");
+            setError("ACEITE OS TERMOS DE USO.");
             return;
         }
 
         if (password !== confirmPassword) {
-            setError("As senhas não coincidem.");
+            setError("AS SENHAS NAO COINCIDEM.");
             return;
         }
 
-        if (password.length < 6) {
-            setError("A senha deve ter no mínimo 6 caracteres.");
+        if (password.length < 8) {
+            setError("A SENHA DEVE TER MINIMO 8 CARACTERES.");
             return;
         }
 
-        const alphanumericRegex = /^[a-zA-Z0-9]+$/;
-        if (!alphanumericRegex.test(password)) {
-            setError("A senha deve conter apenas letras e números.");
+        const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/;
+        if (!strongPasswordRegex.test(password)) {
+            setError("A SENHA DEVE CONTER MAIUSCULA, MINUSCULA, NUMERO E CARACTER ESPECIAL.");
             return;
         }
 
@@ -52,8 +52,8 @@ export default function RegisterPage() {
             console.error("Registration failed:", error);
             const detail = error.response?.data?.detail;
             const message = detail === "Email already registered"
-                ? "Este e-mail já está cadastrado. Tente fazer login."
-                : detail || "Falha ao registrar. Tente novamente mais tarde.";
+                ? "ESTE E-MAIL JA ESTA CADASTRADO."
+                : detail || "FALHA AO REGISTRAR.";
             setError(message);
         } finally {
             setIsLoading(false);
@@ -61,93 +61,92 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-screen w-full px-4">
-            <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="w-full max-w-md bg-white p-10 rounded-[2.5rem] border border-gray-100 shadow-2xl shadow-[#1c1a48]/5"
-            >
+        <div className="flex flex-col items-center justify-center min-h-screen w-full px-4 bg-[#e8f4f8] pixel-grid-bg">
+            <div className="w-full max-w-md bg-white border-3 border-[#1a1a2e] shadow-[5px_5px_0_#1a1a2e] p-8">
+                <Link
+                    href="/"
+                    className="inline-flex items-center gap-2 mb-6 font-['Press_Start_2P'] text-[7px] text-[#888888] hover:text-[#0055ff] transition-colors tracking-normal"
+                >
+                    <ArrowLeft size={14} strokeWidth={2.5} />
+                    VOLTAR
+                </Link>
                 <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold mb-3 text-gray-900 tracking-tight">Criar Conta</h1>
-                    <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Sua jornada começa aqui</p>
+                    <h1 className="font-['Press_Start_2P'] text-sm text-[#1a1a2e] mb-3 tracking-normal">NOVO JOGADOR</h1>
+                    <p className="font-['Press_Start_2P'] text-[7px] text-[#888888] tracking-normal">CRIE SEU PERSONAGEM</p>
                 </div>
 
                 {error && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="mb-6 p-4 bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium rounded-2xl text-center"
-                    >
+                    <div className="mb-6 p-4 bg-[#ff0044] border-2 border-[#1a1a2e] text-white font-['Press_Start_2P'] text-[7px] text-center tracking-normal">
                         {error}
-                    </motion.div>
+                    </div>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Nome Completo</label>
-                        <div className="relative group">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-[#2f2a84] transition-colors">
-                                <User className="size-5" />
+                        <label className="font-['Press_Start_2P'] text-[6px] text-[#888888] ml-1 tracking-normal">NOME DO JOGADOR</label>
+                        <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#888888]">
+                                <User className="size-4" strokeWidth={2.5} />
                             </div>
                             <input
                                 type="text"
                                 required
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
-                                className="w-full h-14 bg-gray-50 border border-gray-100 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-4 focus:ring-[#2f2a84]/5 focus:border-[#2f2a84] focus:bg-white transition-all text-gray-900"
-                                placeholder="Seu nome"
+                                className="w-full h-12 bg-white border-2 border-[#1a1a2e] pl-12 pr-4 focus:outline-none focus:border-[#0055ff] font-['VT323'] text-lg text-[#1a1a2e]"
+                                placeholder="SEU NOME"
                             />
                         </div>
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">E-mail Corporativo</label>
-                        <div className="relative group">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-[#2f2a84] transition-colors">
-                                <Mail className="size-5" />
+                        <label className="font-['Press_Start_2P'] text-[6px] text-[#888888] ml-1 tracking-normal">E-MAIL</label>
+                        <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#888888]">
+                                <Mail className="size-4" strokeWidth={2.5} />
                             </div>
                             <input
                                 type="email"
                                 required
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full h-14 bg-gray-50 border border-gray-100 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-4 focus:ring-[#2f2a84]/5 focus:border-[#2f2a84] focus:bg-white transition-all text-gray-900"
+                                className="w-full h-12 bg-white border-2 border-[#1a1a2e] pl-12 pr-4 focus:outline-none focus:border-[#0055ff] font-['VT323'] text-lg text-[#1a1a2e]"
                                 placeholder="seu@email.com"
                             />
                         </div>
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Senha de Acesso</label>
-                        <div className="relative group">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-[#2f2a84] transition-colors">
-                                <Lock className="size-5" />
+                        <label className="font-['Press_Start_2P'] text-[6px] text-[#888888] ml-1 tracking-normal">SENHA</label>
+                        <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#888888]">
+                                <Lock className="size-4" strokeWidth={2.5} />
                             </div>
                             <input
                                 type="password"
                                 required
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full h-14 bg-gray-50 border border-gray-100 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-4 focus:ring-[#2f2a84]/5 focus:border-[#2f2a84] focus:bg-white transition-all text-gray-900"
-                                placeholder="••••••••"
+                                className="w-full h-12 bg-white border-2 border-[#1a1a2e] pl-12 pr-4 focus:outline-none focus:border-[#0055ff] font-['VT323'] text-lg text-[#1a1a2e]"
+                                placeholder="********"
                             />
                         </div>
-                        <p className="text-[9px] font-bold text-gray-400 ml-1 uppercase tracking-widest italic">Mínimo 6 caracteres (letras/números)</p>
+                        <p className="font-['Press_Start_2P'] text-[5px] text-[#888888] ml-1 tracking-normal">MIN. 8 CARAC. (MAIUSC, MINUSC, NUM, ESPECIAL)</p>
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Confirmar Senha</label>
-                        <div className="relative group">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-[#2f2a84] transition-colors">
-                                <Lock className="size-5" />
+                        <label className="font-['Press_Start_2P'] text-[6px] text-[#888888] ml-1 tracking-normal">CONFIRMAR SENHA</label>
+                        <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#888888]">
+                                <Lock className="size-4" strokeWidth={2.5} />
                             </div>
                             <input
                                 type="password"
                                 required
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="w-full h-14 bg-gray-50 border border-gray-100 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-4 focus:ring-[#2f2a84]/5 focus:border-[#2f2a84] focus:bg-white transition-all text-gray-900"
-                                placeholder="••••••••"
+                                className="w-full h-12 bg-white border-2 border-[#1a1a2e] pl-12 pr-4 focus:outline-none focus:border-[#0055ff] font-['VT323'] text-lg text-[#1a1a2e]"
+                                placeholder="********"
                             />
                         </div>
                     </div>
@@ -157,38 +156,37 @@ export default function RegisterPage() {
                             type="checkbox"
                             checked={acceptedTerms}
                             onChange={(e) => setAcceptedTerms(e.target.checked)}
-                            className="mt-1 size-4 rounded border-gray-300 text-[#2f2a84] focus:ring-[#2f2a84]"
+                            className="mt-1 size-4 border-2 border-[#1a1a2e] accent-[#0055ff]"
                         />
-                        <p className="text-xs font-medium text-gray-600 leading-tight">
-                            Eu li e concordo com os{" "}
-                            <Link href="/terms" target="_blank" className="text-[#2f2a84] hover:underline">Termos de Uso</Link>
-                            {" "}e{" "}
-                            <Link href="/privacy" target="_blank" className="text-[#2f2a84] hover:underline">Política de Privacidade</Link>.
+                        <p className="font-['Press_Start_2P'] text-[6px] text-[#888888] tracking-normal">
+                            EU LI E CONCORDO COM OS{" "}
+                            <Link href="/terms" target="_blank" className="text-[#0055ff] hover:underline">TERMOS</Link>
+                            {" "}E{" "}
+                            <Link href="/privacy" target="_blank" className="text-[#0055ff] hover:underline">PRIVACIDADE</Link>.
                         </p>
                     </div>
 
-                    <button
+                    <Button
                         type="submit"
                         disabled={isLoading || !acceptedTerms}
-                        className="w-full h-14 bg-brand-gradient text-[#f3f1ff] rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-3 hover:brightness-105 hover:scale-[1.02] transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 shadow-lg shadow-[#1c1a48]/20"
+                        variant="primary"
+                        className="w-full h-12"
                     >
                         {isLoading ? (
-                            <Loader2 className="size-6 animate-spin" />
+                            <Loader2 className="size-5 animate-spin" />
                         ) : (
-                            <>
-                                Criar Minha Conta <ArrowRight className="size-5" />
-                            </>
+                            "NOVO JOGADOR"
                         )}
-                    </button>
+                    </Button>
                 </form>
 
-                <div className="mt-10 text-center text-xs font-bold">
-                    <span className="text-gray-400 uppercase tracking-widest">Já possui conta? </span>
-                    <Link href="/login" className="text-[#2f2a84] hover:underline decoration-2 underline-offset-4">
-                        FAZER LOGIN
+                <div className="mt-8 text-center">
+                    <span className="font-['Press_Start_2P'] text-[7px] text-[#888888] tracking-normal">JA TEM PERSONAGEM? </span>
+                    <Link href="/login" className="font-['Press_Start_2P'] text-[7px] text-[#0055ff] hover:underline tracking-normal">
+                        LOGAR
                     </Link>
                 </div>
-            </motion.div>
+            </div>
         </div>
     );
 }

@@ -1,5 +1,6 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
+from uuid import uuid4
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
@@ -18,9 +19,6 @@ class AuthService:
         self.redis_client = get_redis_client().client
 
     def get_password_hash(self, password: str) -> str:
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.info(f"Hashing password of length: {len(password)}")
         return pwd_context.hash(password)
 
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
@@ -45,11 +43,11 @@ class AuthService:
     def create_access_token(self, data: dict, expires_delta: Optional[timedelta] = None) -> str:
         to_encode = data.copy()
         if expires_delta:
-            expire = datetime.utcnow() + expires_delta
+            expire = datetime.now(timezone.utc) + expires_delta
         else:
-            expire = datetime.utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
+            expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
         
-        to_encode.update({"exp": expire, "jti": to_encode.get("sub", "") + str(expire.timestamp())})
+        to_encode.update({"exp": expire, "jti": str(uuid4())})
         encoded_jwt = jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
         return encoded_jwt
 
@@ -75,7 +73,7 @@ class AuthService:
         if not jti or not exp:
             return
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         ttl = int(exp - now.timestamp())
         if ttl <= 0:
             return
@@ -89,7 +87,7 @@ class AuthService:
                 "user_id": str(user_id),
                 "created_at": now.isoformat(),
                 "last_seen_at": now.isoformat(),
-                "expires_at": datetime.utcfromtimestamp(exp).isoformat(),
+                "expires_at": datetime.fromtimestamp(exp, tz=timezone.utc).isoformat(),
                 "ip_address": safe_ip,
                 "user_agent": safe_user_agent,
             },
@@ -101,7 +99,7 @@ class AuthService:
     def touch_session(self, user_id: int, jti: str) -> None:
         if not self.is_session_active(user_id, jti):
             return
-        self.redis_client.hset(self._session_key(jti), "last_seen_at", datetime.utcnow().isoformat())
+        self.redis_client.hset(self._session_key(jti), "last_seen_at", datetime.now(timezone.utc).isoformat())
 
     def is_session_active(self, user_id: int, jti: str) -> bool:
         return (
@@ -181,7 +179,7 @@ class AuthService:
             exp = payload.get("exp")
             if jti and exp:
                 # Calculate remaining time for the token
-                ttl = int(exp - datetime.utcnow().timestamp())
+                ttl = int(exp - datetime.now(timezone.utc).timestamp())
                 if ttl > 0:
                     self.redis_client.setex(f"blacklist:{jti}", ttl, "true")
             return True

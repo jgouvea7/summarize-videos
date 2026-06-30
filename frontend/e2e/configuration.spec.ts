@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Configuration Page (unauthenticated)", () => {
   test("should redirect to landing", async ({ page }) => {
     await page.goto("/configuration");
-    await expect(page.locator("text=Aprenda em minutos")).toBeVisible();
+    await expect(page.locator("text=Transforme vídeos em")).toBeVisible();
   });
 });
 
@@ -53,7 +53,7 @@ test.describe("Configuration Page (authenticated)", () => {
 
   test("should render configuration page with sections", async ({ page }) => {
     await page.goto("/configuration");
-    await expect(page.locator("text=Configurações")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole("button", { name: "Perfil" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Segurança" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Preferências" })).toBeVisible();

@@ -1,6 +1,37 @@
-from pydantic import BaseModel, EmailStr, Field, model_validator
-from typing import Optional, List
+import re
 from datetime import datetime
+from typing import Annotated, List, Optional
+
+from pydantic import (
+    BaseModel,
+    EmailStr,
+    Field,
+    AfterValidator,
+    model_validator,
+)
+
+
+def validate_password_strength(password: str) -> str:
+    if not re.search(r"[a-z]", password):
+        raise ValueError("Password must contain at least one lowercase letter.")
+
+    if not re.search(r"[A-Z]", password):
+        raise ValueError("Password must contain at least one uppercase letter.")
+
+    if not re.search(r"\d", password):
+        raise ValueError("Password must contain at least one number.")
+
+    if not re.search(r"[!@#$%^&*()_+\-=\[\]{};':\"\\|,.<>/?]", password):
+        raise ValueError("Password must contain at least one special character.")
+
+    return password
+
+
+Password = Annotated[
+    str,
+    Field(min_length=8, max_length=72),
+    AfterValidator(validate_password_strength),
+]
 
 
 class UserBase(BaseModel):
@@ -9,28 +40,36 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     first_name: Optional[str] = Field(None, min_length=1, max_length=60)
-    last_name: Optional[str] = Field(None, min_length=1, max_length=60)
+    last_name: Optional[str] = Field(None, max_length=60)
     full_name: Optional[str] = Field(None, min_length=1, max_length=100)
-    password: str = Field(..., min_length=6, max_length=72, pattern="^[a-zA-Z0-9]+$")
+    password: Password
     role: Optional[str] = "usuario"
-    tier: Optional[int] = 1
 
-    @model_validator(mode="after")
-    def normalize_names(self):
-        if (self.first_name and self.last_name) and not self.full_name:
-            self.full_name = f"{self.first_name} {self.last_name}".strip()
-        elif self.full_name and (not self.first_name or not self.last_name):
-            parts = self.full_name.strip().split()
-            self.first_name = parts[0] if parts else ""
-            self.last_name = " ".join(parts[1:]) if len(parts) > 1 else ""
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_names(cls, data: dict) -> dict:
+        first_name = data.get("first_name")
+        last_name = data.get("last_name")
+        full_name = data.get("full_name")
 
-        if not self.first_name or self.first_name.strip() == "":
+        if full_name and (not first_name or not last_name):
+            parts = full_name.strip().split()
+            data["first_name"] = parts[0] if parts else ""
+            data["last_name"] = " ".join(parts[1:]) if len(parts) > 1 else ""
+        elif first_name and last_name and not full_name:
+            data["full_name"] = f"{first_name} {last_name}".strip()
+
+        first_name = data.get("first_name")
+        if not first_name or first_name.strip() == "":
             raise ValueError("first_name is required")
-        if self.last_name is None:
-            self.last_name = ""
-        if not self.full_name:
-            self.full_name = f"{self.first_name} {self.last_name}".strip()
-        return self
+
+        if data.get("last_name") is None:
+            data["last_name"] = ""
+
+        if not data.get("full_name"):
+            data["full_name"] = f"{data['first_name']} {data['last_name']}".strip()
+
+        return data
 
 
 class UserLogin(UserBase):
@@ -43,12 +82,14 @@ class UserResponse(UserBase):
     last_name: Optional[str] = None
     full_name: str
     role: str
-    tier: int
+    xp: int
+    level: int
     created_at: datetime
     is_active: bool
 
     class Config:
         from_attributes = True
+
 
 class UserPreferences(BaseModel):
     email_notifications: bool = True
@@ -61,7 +102,7 @@ class UserPreferences(BaseModel):
 class UserPreferencesUpdate(BaseModel):
     email_notifications: Optional[bool] = None
     auto_flashcards: Optional[bool] = None
-    
+
 
 class Token(BaseModel):
     access_token: str
@@ -74,7 +115,7 @@ class TokenData(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(..., min_length=6, max_length=72)
-    new_password: str = Field(..., min_length=6, max_length=72, pattern="^[a-zA-Z0-9]+$")
+    new_password: Password
 
 
 class LogoutAllRequest(BaseModel):

@@ -49,7 +49,7 @@ export default function StudyHubPage() {
         } catch (error) {
             console.error("Failed to load study hub data:", error);
             if (!mountedRef.value) return;
-            showToast("Não foi possível carregar os dados do estudo.", "error");
+            showToast("NAO FOI POSSIVEL CARREGAR OS DADOS.", "error");
         } finally {
             if (mountedRef.value) {
                 setIsLoading(false);
@@ -92,10 +92,10 @@ export default function StudyHubPage() {
         try {
             const data = await VideoService.generateStudy(safeVideoId);
             setStudyStatus(data);
-            showToast("Geração de estudos iniciada.", "info");
+            showToast("GERACAO DE ESTUDOS INICIADA.", "info");
         } catch (error) {
             console.error("Failed to generate studies:", error);
-            showToast("Falha ao iniciar geração de estudos.", "error");
+            showToast("FALHA AO INICIAR GERACAO.", "error");
         } finally {
             setIsStartingGeneration(false);
         }
@@ -108,26 +108,21 @@ export default function StudyHubPage() {
 
     return (
         <AuthGuard>
-            <div className="min-h-screen bg-[#fcfaff] py-12">
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }}
-                    className="space-y-12 max-w-5xl mx-auto px-6"
-                >
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-200/60">
+            <div className="min-h-screen bg-white py-12">
+                <div className="space-y-12 max-w-5xl mx-auto px-6">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b-3 border-[#1a1a2e]">
                         <div className="flex items-center gap-5">
                             <button
                                 onClick={() => router.push('/study')}
-                                className="p-2.5 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-100 transition-all group"
+                                className="p-2.5 bg-white border-2 border-[#1a1a2e] text-[#888888] hover:text-[#1a1a2e] transition-all hover:bg-[#e8f4f8]"
                             >
-                                <ChevronLeft size={20} strokeWidth={1.5} className="group-hover:-translate-x-0.5 transition-transform" />
+                                <ChevronLeft size={16} strokeWidth={2.5} />
                             </button>
                             <div>
-                                <h1 className="text-3xl font-bold tracking-tight text-slate-900 leading-tight">{video?.title || "Estudos"}</h1>
-                                <p className="text-sm font-medium text-slate-500 mt-1 flex items-center gap-2">
-                                    <Sparkles size={14} className="text-[#2f2a84]" />
-                                    Central de Aprendizado Ativo
+                                <h1 className="font-['Press_Start_2P'] text-sm md:text-base text-[#1a1a2e] leading-tight tracking-normal">{video?.title || "MISSOES"}</h1>
+                                <p className="font-['Press_Start_2P'] text-[7px] text-[#888888] mt-1 flex items-center gap-2 tracking-normal">
+                                    <Sparkles size={10} className="text-[#0055ff]" strokeWidth={2.5} />
+                                    HUB DE MISSOES
                                 </p>
                             </div>
                         </div>
@@ -138,58 +133,51 @@ export default function StudyHubPage() {
                                 disabled={isStartingGeneration}
                                 variant="outline"
                                 size="sm"
-                                className="rounded-xl px-4 border-slate-200 bg-white hover:bg-slate-50 transition-all font-medium text-slate-600"
                             >
-                                {isStartingGeneration ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw size={14} className="mr-2" />}
-                                Atualizar Estudos
+                                {isStartingGeneration ? <Loader2 className="size-3 animate-spin" /> : <RotateCcw size={12} strokeWidth={2.5} />}
+                                REFRESH
                             </Button>
                         )}
                     </div>
 
-                    {/* Status/Processing Section */}
+                    {/* Status Section */}
                     <AnimatePresence mode="wait">
                         {(isGenerating || isFailed) && (
-                            <motion.div
-                                key="status-section"
-                                initial={{ opacity: 0, scale: 0.98 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.98 }}
-                                className="p-8 rounded-3xl bg-white border border-slate-100 shadow-sm shadow-slate-200/40"
-                            >
-                                <div className="space-y-8">
+                            <div className="p-8 bg-white border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e]">
+                                <div className="space-y-6">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
                                             {isGenerating ? (
-                                                <div className="size-2 bg-accent rounded-full animate-pulse" />
+                                                <div className="size-2 bg-[#0066ff] animate-pixel-pulse" />
                                             ) : (
-                                                <div className="size-2 bg-rose-500 rounded-full" />
+                                                <div className="size-2 bg-[#ff0044]" />
                                             )}
-                                            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                                {isGenerating ? "Processando Conteúdo" : "Erro na Geração"}
+                                            <h3 className="font-['Press_Start_2P'] text-[7px] text-[#888888] tracking-normal">
+                                                {isGenerating ? "GERANDO CONTEUDO" : "ERRO NA GERACAO"}
                                             </h3>
                                         </div>
-                                        {isGenerating && <Loader2 size={16} className="animate-spin text-slate-300" />}
+                                        {isGenerating && <Loader2 size={14} className="animate-spin text-[#888888]" />}
                                     </div>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         {[
-                                            { label: "Flashcards", status: studyStatus?.flashcards_status, icon: BookOpen },
-                                            { label: "Quiz de Avaliação", status: studyStatus?.quiz_status, icon: HelpCircle }
+                                            { label: "FLASHCARDS", status: studyStatus?.flashcards_status, icon: BookOpen },
+                                            { label: "QUIZ", status: studyStatus?.quiz_status, icon: HelpCircle }
                                         ].map((item, idx) => (
-                                            <div key={idx} className="flex items-center justify-between p-4 rounded-2xl bg-slate-50/50 border border-slate-100/50">
+                                            <div key={idx} className="flex items-center justify-between p-4 bg-[#e8f4f8] border-2 border-[#1a1a2e]">
                                                 <div className="flex items-center gap-3">
-                                                    <div className={`p-2 rounded-xl ${item.status === "completed" ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-white text-slate-400 border border-slate-100"}`}>
-                                                        <item.icon size={16} strokeWidth={1.5} />
+                                                    <div className={`p-2 border-2 border-[#1a1a2e] ${item.status === "completed" ? "bg-[#00cc44] text-white" : "bg-white text-[#888888]"}`}>
+                                                        <item.icon size={14} strokeWidth={2.5} />
                                                     </div>
-                                                    <span className="text-sm font-semibold text-slate-700">{item.label}</span>
+                                                    <span className="font-['Press_Start_2P'] text-[7px] text-[#1a1a2e] tracking-normal">{item.label}</span>
                                                 </div>
-                                                <span className="text-[10px] font-bold uppercase tracking-wider">
+                                                <span className="font-['Press_Start_2P'] text-[6px] tracking-normal">
                                                     {item.status === "completed" ? (
-                                                        <span className="text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">Concluído</span>
+                                                        <span className="text-[#00cc44]">CONCLUIDO</span>
                                                     ) : item.status === "generating" ? (
-                                                        <span className="text-accent">Gerando...</span>
+                                                        <span className="text-[#0066ff]">GERANDO...</span>
                                                     ) : (
-                                                        <span className="text-slate-300">Pendente</span>
+                                                        <span className="text-[#888888]">PENDENTE</span>
                                                     )}
                                                 </span>
                                             </div>
@@ -197,153 +185,144 @@ export default function StudyHubPage() {
                                     </div>
 
                                     {isFailed && (
-                                        <div className="pt-6 border-t border-slate-100 flex flex-col gap-4">
-                                            <p className="text-sm text-slate-500">{studyStatus?.error_message || "Ocorreu um erro durante o processamento."}</p>
-                                            <Button onClick={handleGenerate} variant="outline" size="sm" className="w-fit text-rose-600 border-rose-100 hover:bg-rose-50 rounded-xl">
-                                                Tentar Novamente
+                                        <div className="pt-4 border-t-2 border-[#1a1a2e] flex flex-col gap-4">
+                                            <p className="font-['VT323'] text-lg text-[#888888]">{studyStatus?.error_message || "Ocorreu um erro durante o processamento."}</p>
+                                            <Button onClick={handleGenerate} variant="outline" size="sm">
+                                                TENTAR NOVAMENTE
                                             </Button>
                                         </div>
                                     )}
                                 </div>
-                            </motion.div>
+                            </div>
                         )}
                     </AnimatePresence>
 
                     {/* Main Tools Container */}
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-                        {/* Quiz Link (DOMINANT CARD - 7 cols) */}
-                        <motion.div
-                            whileHover={hasQuiz ? { y: -4, transition: { duration: 0.2 } } : {}}
+                        {/* QUIZ CARD */}
+                        <div
                             onClick={() => hasQuiz && router.push(`/study/${safeVideoId}/quiz`)}
-                            className={`md:col-span-7 group relative border border-slate-100 rounded-[2.5rem] p-10 flex flex-col items-start transition-all overflow-hidden ${hasQuiz ? "cursor-pointer bg-white shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:shadow-slate-300/60" : "opacity-60 cursor-not-allowed bg-slate-50"}`}
+                            className={`md:col-span-7 group relative border-3 border-[#1a1a2e] p-10 flex flex-col items-start transition-all overflow-hidden ${
+                                hasQuiz ? "cursor-pointer bg-white shadow-[4px_4px_0_#1a1a2e] hover:shadow-[6px_6px_0_#1a1a2e] hover:translate-x-[-1px] hover:translate-y-[-1px]" : "opacity-60 cursor-not-allowed bg-[#e8f4f8]"
+                            }`}
                         >
-                            {/* Accent Gradient Blur */}
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full blur-3xl opacity-40 -mr-20 -mt-20 group-hover:opacity-60 transition-opacity" />
-
-                            <div className="flex items-center justify-between w-full mb-10 relative z-10">
-                                <div className="size-16 rounded-2xl bg-[#1c1a48]/5 border border-[#1c1a48]/10 flex items-center justify-center text-[#2f2a84] transition-all group-hover:scale-110 group-hover:bg-[#1c1a48]/10 group-hover:shadow-sm">
-                                    <HelpCircle size={32} strokeWidth={1.5} />
+                            <div className="flex items-center justify-between w-full mb-8 relative z-10">
+                                <div className="size-14 bg-[#0055ff] border-2 border-[#1a1a2e] flex items-center justify-center text-white transition-all group-hover:scale-110">
+                                    <HelpCircle size={28} strokeWidth={2.5} />
                                 </div>
                                 {hasQuiz && studyItem && (
-                                    <div className="flex gap-2">
-                                        <div className="text-[10px] font-bold uppercase tracking-widest text-[#2f2a84] bg-[#f3f1ff] border border-[#2f2a84]/10 py-1.5 px-3.5 rounded-xl">
-                                            {studyItem.quiz_attempts_count === 0 ? "Novo" : `${studyItem.quiz_attempts_count} Tentativas`}
-                                        </div>
+                                    <div className="font-['Press_Start_2P'] text-[6px] text-[#0055ff] bg-[#e8f4f8] border border-[#1a1a2e] py-1 px-3">
+                                        {studyItem.quiz_attempts_count === 0 ? "NOVO" : `${studyItem.quiz_attempts_count} TENTATIVAS`}
                                     </div>
                                 )}
                             </div>
 
                             <div className="relative z-10 w-full">
-                                <h2 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">Quiz de Avaliação</h2>
-                                <p className="text-base text-slate-500 leading-relaxed mb-10 max-w-sm">
-                                    Desafie seu conhecimento e identifique exatamente o que você precisa revisar.
+                                <h2 className="font-['Press_Start_2P'] text-lg text-[#1a1a2e] mb-4 tracking-normal">BATALHA DE CONHECIMENTO</h2>
+                                <p className="font-['VT323'] text-xl text-[#888888] leading-tight mb-8 max-w-sm">
+                                    Teste seu poder contra o quiz e prove seu valor.
                                 </p>
 
                                 {hasQuiz && studyItem && studyItem.quiz_attempts_count > 0 && (
-                                    <div className="grid grid-cols-2 gap-4 mb-10">
-                                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Melhor Score</p>
-                                            <p className="text-xl font-bold text-slate-900">{studyItem.quiz_best_score}%</p>
+                                    <div className="grid grid-cols-2 gap-4 mb-8">
+                                        <div className="p-4 bg-[#e8f4f8] border-2 border-[#1a1a2e]">
+                                            <p className="font-['Press_Start_2P'] text-[6px] text-[#888888] mb-1 tracking-normal">MELHOR SCORE</p>
+                                            <p className="font-['Press_Start_2P'] text-lg text-[#1a1a2e]">{studyItem.quiz_best_score}%</p>
                                         </div>
-                                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Último</p>
-                                            <p className="text-xl font-bold text-slate-900">{studyItem.quiz_last_score}%</p>
+                                        <div className="p-4 bg-[#e8f4f8] border-2 border-[#1a1a2e]">
+                                            <p className="font-['Press_Start_2P'] text-[6px] text-[#888888] mb-1 tracking-normal">ULTIMO</p>
+                                            <p className="font-['Press_Start_2P'] text-lg text-[#1a1a2e]">{studyItem.quiz_last_score}%</p>
                                         </div>
                                     </div>
                                 )}
 
                                 {hasQuiz ? (
-                                    <button
-                                        className="w-full h-14 rounded-2xl bg-[linear-gradient(135deg,#1c1a48_0%,#2f2a84_100%)] text-white font-bold text-base shadow-lg shadow-[#1c1a48]/30 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-3 group/btn"
-                                    >
-                                        <span>Iniciar Desafio</span>
-                                        <Sparkles size={18} className="group-hover/btn:rotate-12 transition-transform" />
+                                    <button className="w-full h-14 bg-[#0055ff] border-3 border-[#1a1a2e] shadow-[3px_3px_0_#1a1a2e] text-white font-['Press_Start_2P'] text-[10px] tracking-normal transition-all hover:bg-[#0055ff]/90 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#1a1a2e] flex items-center justify-center gap-3">
+                                        <span>INICIAR BATALHA</span>
+                                        <Sparkles size={14} strokeWidth={2.5} />
                                     </button>
                                 ) : (
-                                    <div className="text-[11px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                                        <Loader2 size={12} className="animate-spin" />
-                                        Aguardando geração do conteúdo
+                                    <div className="font-['Press_Start_2P'] text-[6px] text-[#888888] flex items-center gap-2">
+                                        <Loader2 size={10} className="animate-spin" />
+                                        AGUARDANDO GERACAO
                                     </div>
                                 )}
                             </div>
-                        </motion.div>
+                        </div>
 
-                        {/* Flashcards Link (SECONDARY CARD - 5 cols) */}
-                        <motion.div
-                            whileHover={hasFlashcards ? { y: -4, transition: { duration: 0.2 } } : {}}
+                        {/* FLASHCARDS CARD */}
+                        <div
                             onClick={() => hasFlashcards && router.push(`/study/${safeVideoId}/flashcards`)}
-                            className={`md:col-span-5 group relative border border-slate-100 rounded-[2.5rem] p-10 flex flex-col items-start transition-all overflow-hidden ${hasFlashcards ? "cursor-pointer bg-white shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:shadow-slate-300/60" : "opacity-60 cursor-not-allowed bg-slate-50"}`}
+                            className={`md:col-span-5 group relative border-3 border-[#1a1a2e] p-10 flex flex-col items-start transition-all overflow-hidden ${
+                                hasFlashcards ? "cursor-pointer bg-white shadow-[4px_4px_0_#1a1a2e] hover:shadow-[6px_6px_0_#1a1a2e] hover:translate-x-[-1px] hover:translate-y-[-1px]" : "opacity-60 cursor-not-allowed bg-[#e8f4f8]"
+                            }`}
                         >
-                            <div className="size-16 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mb-10 transition-all group-hover:scale-110 group-hover:bg-emerald-100 group-hover:shadow-sm">
-                                <BookOpen size={28} strokeWidth={1.5} />
+                            <div className="size-14 bg-[#00cc44] border-2 border-[#1a1a2e] flex items-center justify-center text-white mb-8 transition-all group-hover:scale-110">
+                                <BookOpen size={24} strokeWidth={2.5} />
                             </div>
 
-                            <h2 className="text-2xl font-bold text-slate-900 mb-3 tracking-tight">Flashcards</h2>
-                            <p className="text-sm text-slate-500 leading-relaxed mb-10">
-                                Repetição espaçada para memorização eficiente do conteúdo.
+                            <h2 className="font-['Press_Start_2P'] text-base text-[#1a1a2e] mb-3 tracking-normal">FLASHCARDS</h2>
+                            <p className="font-['VT323'] text-xl text-[#888888] leading-tight mb-8">
+                                Repeticao espacada para memorizacao eficiente do conteudo.
                             </p>
 
                             <div className="mt-auto w-full">
                                 {hasFlashcards && studyItem && (
-                                    <div className="mb-8 p-5 rounded-2xl bg-emerald-50/50 border border-emerald-100/50">
+                                    <div className="mb-6 p-5 bg-[#e8f4f8] border-2 border-[#1a1a2e]">
                                         <div className="flex justify-between items-end mb-3">
-                                            <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-widest">Seu Progresso</span>
-                                            <span className="text-xs font-bold text-emerald-700">{studyItem.viewed_cards} / {studyItem.flashcard_count}</span>
+                                            <span className="font-['Press_Start_2P'] text-[6px] text-[#00cc44] tracking-normal">PROGRESSO</span>
+                                            <span className="font-['Press_Start_2P'] text-[7px] text-[#00cc44]">{studyItem.viewed_cards} / {studyItem.flashcard_count}</span>
                                         </div>
-                                        <div className="h-2 w-full bg-white rounded-full overflow-hidden border border-emerald-100">
-                                            <motion.div
-                                                initial={{ width: 0 }}
-                                                animate={{ width: `${(studyItem.viewed_cards / studyItem.flashcard_count) * 100}%` }}
-                                                className="h-full bg-emerald-500"
+                                        <div className="pixel-progress pixel-progress-green">
+                                            <div
+                                                className="pixel-progress-fill"
+                                                style={{ width: `${(studyItem.viewed_cards / studyItem.flashcard_count) * 100}%` }}
                                             />
                                         </div>
                                     </div>
                                 )}
 
                                 {hasFlashcards ? (
-                                    <button
-                                        className="w-full h-14 rounded-2xl bg-white border-2 border-slate-100 text-slate-900 font-bold text-base shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] flex items-center justify-center gap-3"
-                                    >
-                                        <span>Revisar Cards</span>
-                                        <RotateCcw size={18} className="text-slate-400 group-hover:rotate-45 transition-transform" />
+                                    <button className="w-full h-14 bg-white border-3 border-[#1a1a2e] text-[#1a1a2e] font-['Press_Start_2P'] text-[9px] tracking-normal transition-all hover:bg-[#e8f4f8] active:translate-x-[2px] active:translate-y-[2px] flex items-center justify-center gap-3">
+                                        <span>ESTUDAR CARDS</span>
+                                        <RotateCcw size={14} strokeWidth={2.5} />
                                     </button>
                                 ) : (
-                                    <div className="text-[11px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                                        <Loader2 size={12} className="animate-spin" />
-                                        Processando cards
+                                    <div className="font-['Press_Start_2P'] text-[6px] text-[#888888] flex items-center gap-2">
+                                        <Loader2 size={10} className="animate-spin" />
+                                        SISTEMA ATIVO
                                     </div>
                                 )}
                             </div>
-                        </motion.div>
+                        </div>
                     </div>
 
                     {!hasFlashcards && !hasQuiz && !isGenerating && !isLoading && (
-                        <div className="py-24 px-10 text-center rounded-[3rem] bg-white border border-slate-100 shadow-xl shadow-slate-200/40 relative overflow-hidden group">
-                            <div className="absolute inset-0 bg-gradient-to-b from-indigo-50/20 to-transparent opacity-50" />
+                        <div className="py-20 px-10 text-center bg-white border-3 border-[#1a1a2e] shadow-[4px_4px_0_#1a1a2e] relative overflow-hidden group">
                             <div className="max-w-md mx-auto relative z-10 flex flex-col items-center">
-                                <div className="size-20 rounded-[2rem] bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-10 shadow-sm transition-transform group-hover:rotate-12">
-                                    <Sparkles size={32} strokeWidth={1.5} />
+                                <div className="size-16 bg-[#0066ff] border-2 border-[#1a1a2e] flex items-center justify-center text-white mb-8 transition-transform group-hover:scale-110">
+                                    <Sparkles size={28} strokeWidth={2.5} />
                                 </div>
-                                <h3 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">Gerar Plano de Estudos</h3>
-                                <p className="text-base text-slate-500 mb-12 leading-relaxed">
-                                    Nossa IA analisará este vídeo para criar automaticamente flashcards e um quiz personalizado para o seu aprendizado.
+                                <h3 className="font-['Press_Start_2P'] text-lg text-[#1a1a2e] mb-4 tracking-normal">GERAR MISSOES</h3>
+                                <p className="font-['VT323'] text-xl text-[#888888] mb-10 leading-tight">
+                                    IA vai criar flashcards e quiz deste video para voce.
                                 </p>
                                 <button
                                     onClick={handleGenerate}
                                     disabled={isStartingGeneration}
-                                    className="h-16 px-12 rounded-2xl bg-[linear-gradient(135deg,#1c1a48_0%,#2f2a84_100%)] text-white font-bold text-lg shadow-xl shadow-[#1c1a48]/30 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-3"
+                                    className="h-14 px-10 bg-[#0055ff] border-3 border-[#1a1a2e] shadow-[3px_3px_0_#1a1a2e] text-white font-['Press_Start_2P'] text-[10px] tracking-normal transition-all hover:bg-[#0055ff]/90 active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#1a1a2e] flex items-center justify-center gap-3"
                                 >
-                                    {isStartingGeneration ? <Loader2 size={24} className="animate-spin" /> : (
+                                    {isStartingGeneration ? <Loader2 size={18} className="animate-spin" /> : (
                                         <>
-                                            <span>Começar agora</span>
-                                            <Play size={20} className="fill-current" />
+                                            <span>GERAR MISSOES</span>
+                                            <Play size={16} className="fill-current" strokeWidth={2.5} />
                                         </>
                                     )}
                                 </button>
                             </div>
                         </div>
                     )}
-                </motion.div>
+                </div>
             </div>
         </AuthGuard>
     );

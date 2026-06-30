@@ -18,6 +18,9 @@ class UserStatsResponse(BaseModel):
     week_growth_pct: float = 0.0
     weekly_goal: int = 12
     weekly_progress_pct: float = 0.0
+    xp: int = 0
+    level: int = 1
+    xp_to_next: int = 100
 
 
 class ShareVideoRequest(BaseModel):

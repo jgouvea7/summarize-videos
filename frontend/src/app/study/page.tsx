@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import { BookOpen, Calendar, Loader2, Search } from "lucide-react";
+import { BookOpen, Calendar, Loader2, Search, CheckCircle2, XCircle, Timer, Flame, Zap, Sparkles, ScrollText } from "lucide-react";
 import { AuthGuard } from "@/features/auth";
 import { StudyGenerationStatus, StudyItem, VideoService } from "@/config/api";
 import { Button } from "@/shared/components/ui";
 import { useToast } from "@/shared/hooks/useToast";
+import { BaseCard } from "@/shared/components/ui";
 
 export default function EstudosPage() {
     const router = useRouter();
@@ -49,7 +49,7 @@ export default function EstudosPage() {
         } catch (error) {
             console.error("Failed to load studies:", error);
             if (isUnmountedRef.current) return;
-            showToast("Não foi possível carregar os estudos.", "error");
+            showToast("NAO FOI POSSIVEL CARREGAR OS ESTUDOS.", "error");
         } finally {
             if (!isUnmountedRef.current) {
                 setIsLoading(false);
@@ -121,11 +121,11 @@ export default function EstudosPage() {
         try {
             const status = await VideoService.generateStudy(videoId);
             setStatusMap((prev) => ({ ...prev, [videoId]: status }));
-            showToast("Geração de estudos iniciada.", "info");
+            showToast("GERACAO DE ESTUDOS INICIADA.", "info");
             await fetchStudyStatus(videoId);
         } catch (error) {
             console.error("Failed to retry flashcard generation:", error);
-            showToast("Não foi possível reiniciar a geração.", "error");
+            showToast("NAO FOI POSSIVEL REINICIAR A GERACAO.", "error");
         } finally {
             setRetryingVideoId(null);
         }
@@ -139,8 +139,6 @@ export default function EstudosPage() {
             const isGenerating = status?.status === "generating";
             const isCompleted = status?.status === "completed";
             const isFailed = status?.status === "failed";
-            // Se o status ainda é 'not_started' ou 'pending', mas veio na lista de estudos, 
-            // assumimos que é um estudo válido recém-criado.
             const isNew = !status || status.status === "not_started";
 
             return hasContent || isGenerating || isCompleted || isFailed || isNew;
@@ -149,50 +147,59 @@ export default function EstudosPage() {
 
     return (
         <AuthGuard>
-            <div className="space-y-12 py-4">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-100">
+            <div className="space-y-8 py-4">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b-3 border-[#1a1a2e]">
                     <div className="space-y-1">
-                        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Sessões de Estudo</h1>
-                        <p className="text-sm text-slate-500">Revise seus vídeos com flashcards e simulados inteligentes.</p>
+                        <h1 className="font-['Press_Start_2P'] text-lg text-[#1a1a2e] tracking-normal">MISSOES</h1>
+                        <p className="font-['VT323'] text-xl text-[#888888]">Complete missoes e ganhe experiencia.</p>
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
-                        <div className="relative group w-full sm:w-80">
-                            <Search className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-900 transition-colors" />
+                        <div className="relative group w-full sm:w-72">
+                            <Search className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#888888]" strokeWidth={2.5} />
                             <input
                                 type="text"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                placeholder="Buscar nos meus estudos..."
-                                className="h-11 w-full pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-slate-300 focus:outline-none transition-all text-sm font-medium"
+                                placeholder="BUSCAR..."
+                                className="h-11 w-full pl-11 pr-4 bg-[#e8f4f8] border-2 border-[#1a1a2e] focus:bg-white focus:outline-none transition-all font-['VT323'] text-lg"
                             />
                         </div>
-                        <div className="h-11 px-5 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
+                        <div className="h-11 px-5 bg-[#e8f4f8] border-2 border-[#1a1a2e] text-[#1a1a2e] font-['Press_Start_2P'] text-[7px] flex items-center gap-2">
                             TOTAL: {studies.length}
                         </div>
                     </div>
                 </div>
 
                 {isLoading ? (
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {[1, 2, 3].map((i) => <div key={i} className="h-64 rounded-2xl bg-slate-50 animate-pulse border border-slate-100" />)}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {[1, 2, 3].map((i) => (
+                            <div key={i} className="flex flex-col gap-4">
+                                <div className="aspect-video w-full border-3 border-[#1a1a2e] bg-[#e8f4f8] animate-pixel-shimmer" />
+                                <div className="space-y-3 px-1">
+                                    <div className="h-5 w-3/4 bg-[#e8f4f8] border-2 border-[#1a1a2e] animate-pixel-shimmer" />
+                                    <div className="h-5 w-1/2 bg-[#e8f4f8] border-2 border-[#1a1a2e] animate-pixel-shimmer" />
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 ) : filtered.length === 0 ? (
-                    <div className="py-24 text-center rounded-3xl bg-slate-50/30 border border-slate-100 border-dashed">
-                        <div className="size-16 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-300 mx-auto mb-6 shadow-sm">
-                            <BookOpen size={24} strokeWidth={1.5} />
+                    <div className="py-24 text-center">
+                        <div className="size-16 bg-white border-3 border-[#1a1a2e] flex items-center justify-center text-[#0066ff] mx-auto mb-6 shadow-[3px_3px_0_#1a1a2e]">
+                            <BookOpen size={24} strokeWidth={2} />
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">Nenhum estudo encontrado</h3>
-                        <p className="text-sm text-slate-500 max-w-xs mx-auto">
-                            Gere materiais de estudo a partir dos seus resumos para começar seu aprendizado.
+                        <h3 className="font-['Press_Start_2P'] text-[10px] text-[#1a1a2e] mb-2 tracking-normal">NENHUMA MISSAO ATIVA</h3>
+                        <p className="font-['VT323'] text-xl text-[#888888] max-w-xs mx-auto">
+                            Processe um video para gerar novas missoes.
                         </p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {filtered.map((study, idx) => {
                             const status = statusMap[study.video_id];
                             const isGenerating = status?.status === "generating";
                             const isFailed = status?.status === "failed";
+                            const isCompleted = status?.status === "completed";
                             const canOpenStudy = !isGenerating;
 
                             let statusLabel = "";
@@ -200,109 +207,123 @@ export default function EstudosPage() {
 
                             if (isGenerating) {
                                 if (status.flashcards_status === "generating") {
-                                    statusLabel = "Flashcards...";
+                                    statusLabel = "GERANDO FLASHCARDS...";
                                     progressPercent = 30;
                                 } else if (status.quiz_status === "generating") {
-                                    statusLabel = "Quiz...";
+                                    statusLabel = "GERANDO QUIZ...";
                                     progressPercent = 70;
                                 } else {
-                                    statusLabel = "Iniciando...";
+                                    statusLabel = "INICIANDO...";
                                     progressPercent = 10;
                                 }
                             }
 
                             return (
-                                <motion.div
+                                <div
                                     key={study.video_id}
-                                    initial={{ opacity: 0, y: 15 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: idx * 0.05, duration: 0.5, ease: [0.2, 0, 0, 1] }}
                                     onClick={() => canOpenStudy && router.push(`/study/${study.video_id}`)}
-                                    className={`group flex flex-col ${canOpenStudy ? "cursor-pointer" : "cursor-default"}`}
+                                    className={canOpenStudy ? "cursor-pointer" : "cursor-default"}
                                 >
-                                    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-100 mb-4 border border-slate-100 transition-all group-hover:border-slate-200 group-hover:shadow-sm">
-                                        <Image
-                                            src={`https://img.youtube.com/vi/${study.video_id}/hqdefault.jpg`}
-                                            alt={study.title}
-                                            fill
-                                            className={`object-cover transition-transform duration-700 ${isGenerating ? "opacity-50 grayscale" : "group-hover:scale-105"}`}
-                                        />
+                                    <BaseCard className="flex flex-col gap-4 p-4 overflow-hidden">
+                                        <div className="relative aspect-video w-full overflow-hidden bg-[#e8f4f8] border-2 border-[#1a1a2e] pixel-thumbnail-wrapper">
+                                            <Image
+                                                src={`https://img.youtube.com/vi/${study.video_id}/hqdefault.jpg`}
+                                                alt={study.title}
+                                                fill
+                                                className={`object-cover transition-opacity pixel-image ${isGenerating ? "opacity-50 grayscale" : ""}`}
+                                            />
 
-                                        <div className="absolute top-3 left-3 flex gap-2">
-                                            <div className="px-2 py-1 rounded-lg bg-white/90 backdrop-blur-md border border-slate-200 text-[10px] font-bold text-slate-900 shadow-sm">
-                                                {Math.floor(study.duration / 60)}:{String(Math.floor(study.duration % 60)).padStart(2, "0")}
+                                            <div className="absolute top-3 left-3">
+                                                <div className="px-2 py-1 bg-white border-2 border-[#1a1a2e] font-['Press_Start_2P'] text-[6px] text-[#1a1a2e] flex items-center gap-1.5">
+                                                    <Timer size={8} strokeWidth={2.5} />
+                                                    {Math.floor(study.duration / 60)}:{String(Math.floor(study.duration % 60)).padStart(2, "0")}
+                                                </div>
                                             </div>
-                                            {isGenerating && (
-                                                <div className="px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold flex items-center gap-1.5 shadow-lg shadow-slate-200/50">
-                                                    <Loader2 size={10} className="animate-spin" />
-                                                    GERANDO
+
+                                            <div className="absolute top-3 right-3">
+                                                {isGenerating ? (
+                                                    <div className="px-2 py-1 bg-[#1a1a2e] text-white font-['Press_Start_2P'] text-[6px] flex items-center gap-1.5">
+                                                        <Loader2 size={8} className="animate-spin" />
+                                                        GERANDO
+                                                    </div>
+                                                ) : isFailed ? (
+                                                    <div className="px-2 py-1 bg-[#ff0044] text-white font-['Press_Start_2P'] text-[6px] flex items-center gap-1.5">
+                                                        <XCircle size={8} />
+                                                        FALHA
+                                                    </div>
+                                                ) : isCompleted ? (
+                                                    <div className="px-2 py-1 bg-[#00cc44] text-white font-['Press_Start_2P'] text-[6px] flex items-center gap-1.5">
+                                                        <CheckCircle2 size={8} />
+                                                        COMPLETO
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-col space-y-3">
+                                            <h3 className="font-['Press_Start_2P'] text-[8px] text-[#1a1a2e] leading-snug line-clamp-2 min-h-[2.5rem] tracking-normal">
+                                                {study.title}
+                                            </h3>
+
+                                            {isGenerating ? (
+                                                <div className="space-y-2">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="font-['Press_Start_2P'] text-[6px] text-[#0066ff]">{statusLabel}</span>
+                                                        <span className="font-['Press_Start_2P'] text-[6px] text-[#888888]">{progressPercent}%</span>
+                                                    </div>
+                                                    <div className="pixel-progress">
+                                                        <div className="pixel-progress-fill pixel-progress-blue" style={{ width: `${progressPercent}%` }} />
+                                                    </div>
+                                                </div>
+                                            ) : isFailed ? (
+                                                <div className="flex items-center justify-between">
+                                                    <span className="font-['Press_Start_2P'] text-[6px] text-[#ff0044]">FALHA NA GERACAO</span>
+                                                    <Button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            void handleRetryGeneration(study.video_id);
+                                                        }}
+                                                        disabled={retryingVideoId === study.video_id}
+                                                        variant="outline"
+                                                        size="xs"
+                                                    >
+                                                        TENTAR NOVAMENTE
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className={`size-2 border border-[#1a1a2e] ${study.completed ? "bg-[#00cc44]" : "bg-[#0066ff] animate-pulse"}`} />
+                                                        <span className={`font-['Press_Start_2P'] text-[6px] ${study.completed ? "text-[#888888]" : "text-[#1a1a2e]"}`}>
+                                                            {study.completed ? "REVISADO" : `${study.pending_cards} PENDENTES`}
+                                                        </span>
+                                                    </div>
+                                                    <div className="font-['Press_Start_2P'] text-[6px] text-[#888888] bg-[#e8f4f8] border border-[#1a1a2e] px-2 py-1 flex items-center gap-1">
+                                                        <ScrollText size={8} strokeWidth={2.5} />
+                                                        {study.flashcard_count} CARDS
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {!isGenerating && !isFailed && (
+                                                <div className="flex items-center gap-4 pt-2 border-t-2 border-[#e8f4f8]">
+                                                    <div className="flex items-center gap-1 font-['Press_Start_2P'] text-[6px] text-[#888888]">
+                                                        <Calendar size={8} strokeWidth={2.5} />
+                                                        {(study.flashcards_created_at || study.video_created_at)
+                                                            ? new Date(study.flashcards_created_at || study.video_created_at).toLocaleDateString("pt-BR")
+                                                            : "--/--/----"}
+                                                    </div>
+                                                    {isCompleted && (
+                                                        <div className="flex items-center gap-1 font-['Press_Start_2P'] text-[6px] text-[#00cc44]">
+                                                            <Zap size={8} className="fill-[#00cc44]" />
+                                                            PRONTO
+                                                        </div>
+                                                    )}
                                                 </div>
                                             )}
                                         </div>
-                                    </div>
-
-                                    <div className="flex flex-col space-y-3">
-                                        <h3 className="text-base font-bold text-slate-900 leading-snug line-clamp-2 min-h-[2.5rem] group-hover:text-slate-700 transition-colors">
-                                            {study.title}
-                                        </h3>
-
-                                        {isGenerating ? (
-                                            <div className="space-y-2">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-[10px] font-bold text-accent uppercase tracking-wider">{statusLabel}</span>
-                                                    <span className="text-[10px] font-bold text-slate-400">{progressPercent}%</span>
-                                                </div>
-                                                <div className="h-1 w-full rounded-full bg-slate-100 overflow-hidden">
-                                                    <motion.div
-                                                        className="h-full bg-accent"
-                                                        initial={{ width: 0 }}
-                                                        animate={{ width: `${progressPercent}%` }}
-                                                        transition={{ duration: 0.4 }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        ) : isFailed ? (
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider">Falha na geração</span>
-                                                <Button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        void handleRetryGeneration(study.video_id);
-                                                    }}
-                                                    disabled={retryingVideoId === study.video_id}
-                                                    variant="secondary"
-                                                    size="sm"
-                                                    className="h-8 px-3 rounded-lg border-rose-100 text-rose-600"
-                                                >
-                                                    Tentar de novo
-                                                </Button>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex items-center gap-2">
-                                                    <span className={`size-1.5 rounded-full ${study.completed ? "bg-emerald-500" : "bg-accent animate-pulse"}`} />
-                                                    <span className={`text-[10px] font-bold uppercase tracking-wider ${study.completed ? "text-slate-400" : "text-slate-900"}`}>
-                                                        {study.completed ? "Revisado" : `${study.pending_cards} Pendentes`}
-                                                    </span>
-                                                </div>
-                                                <div className="text-[10px] font-bold text-slate-300 uppercase tracking-widest bg-slate-50 px-2 py-0.5 rounded-md">
-                                                    {study.flashcard_count} CARDS
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {!isGenerating && !isFailed && (
-                                            <div className="flex items-center gap-3 pt-2 border-t border-slate-50">
-                                                <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                                    <Calendar size={12} strokeWidth={1.5} />
-                                                    {(study.flashcards_created_at || study.video_created_at)
-                                                        ? new Date(study.flashcards_created_at || study.video_created_at).toLocaleDateString("pt-BR")
-                                                        : "--/--/----"}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </motion.div>
+                                    </BaseCard>
+                                </div>
                             );
                         })}
                     </div>

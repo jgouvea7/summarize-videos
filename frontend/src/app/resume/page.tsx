@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Video, VideoService } from "@/config/api";
 import { SummaryCard, ProcessingCard } from "@/features/summary";
 import { Modal, ConfirmModal } from "@/shared/components/ui";
-import { AuthGuard } from "@/features/auth";
+import { AuthGuard, useAuth } from "@/features/auth";
 import { FileVideo, Search, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui";
 
@@ -16,6 +16,7 @@ export default function ResumosPage() {
     const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [videoToDelete, setVideoToDelete] = useState<string | null>(null);
+    const { refreshUser } = useAuth();
     const videosRef = useRef<Video[]>([]);
     const inFlightProgressRef = useRef(new Set<string>());
     const pollInProgressRef = useRef(false);
@@ -30,7 +31,7 @@ export default function ResumosPage() {
         } catch (error) {
             console.error("Failed to fetch videos:", error);
             if (isUnmountedRef.current) return;
-            setError("Não foi possível carregar seus resumos. Tente atualizar a página.");
+            setError("NAO FOI POSSIVEL CARREGAR SEU INVENTARIO.");
         } finally {
             if (isUnmountedRef.current) return;
             setIsLoading(false);
@@ -59,7 +60,7 @@ export default function ResumosPage() {
                             ? "completed"
                             : isTerminalStage
                                 ? "failed"
-                                : video.status;
+                                : progressData.status || video.status;
 
                     return {
                         ...video,
@@ -76,6 +77,7 @@ export default function ResumosPage() {
                 progressData.stage === "failed" ||
                 progressData.stage === "error"
             ) {
+                refreshUser();
                 const refreshedVideo = await VideoService.get(videoId).catch(() => null);
                 if (!refreshedVideo || isUnmountedRef.current) return;
 
@@ -107,7 +109,7 @@ export default function ResumosPage() {
             if (pollInProgressRef.current) return;
 
             const processingIds = videosRef.current
-                .filter((video) => video.status === "processing")
+                .filter((video) => video.status === "processing" || video.status === "queued")
                 .map((video) => video.id);
 
             if (!processingIds.length) return;
@@ -141,7 +143,7 @@ export default function ResumosPage() {
             setVideoToDelete(null);
         } catch (error) {
             console.error("Failed to delete video:", error);
-            setError("Erro ao excluir vídeo. Ele pode já ter sido removido.");
+            setError("ERRO AO EXCLUIR VIDEO.");
         }
     };
 
@@ -151,74 +153,65 @@ export default function ResumosPage() {
 
     return (
         <AuthGuard>
-            <div className="space-y-12 py-4">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-100">
+            <div className="space-y-8 py-4">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b-3 border-[#1a1a2e]">
                     <div className="space-y-1">
-                        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Meus Resumos</h1>
-                        <p className="text-sm text-slate-500">Sua biblioteca de inteligência e insights salvos.</p>
+                        <h1 className="font-['Press_Start_2P'] text-lg text-[#1a1a2e] tracking-normal">INVENTARIO</h1>
+                        <p className="font-['VT323'] text-xl text-[#888888]">Seu arsenal de conhecimento.</p>
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
                         <div className="relative group w-full sm:w-72">
-                            <Search className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-900 transition-colors" />
+                            <Search className="size-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#888888]" strokeWidth={2.5} />
                             <input
                                 type="text"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                placeholder="Buscar resumos..."
-                                className="h-11 w-full pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-slate-300 focus:outline-none transition-all text-sm font-medium"
+                                placeholder="BUSCAR..."
+                                className="h-11 w-full pl-11 pr-4 bg-[#e8f4f8] border-2 border-[#1a1a2e] focus:bg-white focus:outline-none transition-all font-['VT323'] text-lg"
                             />
                         </div>
-                        <div className="h-11 px-5 rounded-xl bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
+                        <div className="h-11 px-5 bg-[#e8f4f8] border-2 border-[#1a1a2e] text-[#1a1a2e] font-['Press_Start_2P'] text-[7px] flex items-center gap-2">
                             TOTAL: {videos.length}
                         </div>
                     </div>
                 </div>
 
                 {error && (
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="p-4 bg-rose-50 border border-rose-100 text-rose-600 text-sm font-semibold rounded-2xl flex items-center gap-3"
-                    >
-                        <div className="size-1.5 rounded-full bg-rose-500" />
+                    <div className="p-4 bg-[#ff0044] border-2 border-[#1a1a2e] text-white font-['Press_Start_2P'] text-[7px]">
                         {error}
-                    </motion.div>
+                    </div>
                 )}
 
                 {isLoading ? (
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {[1, 2, 3, 4].map(i => (
-                            <div key={i} className="h-64 rounded-2xl bg-slate-50 animate-pulse border border-slate-100" />
+                            <div key={i} className="h-64 bg-white border-3 border-[#1a1a2e] animate-pixel-shimmer" />
                         ))}
                     </div>
                 ) : filteredVideos.length === 0 ? (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="py-24 text-center rounded-3xl bg-slate-50/30 border border-slate-100 border-dashed"
-                    >
-                        <div className="size-16 rounded-2xl bg-white border border-slate-100 flex items-center justify-center text-slate-300 mx-auto mb-6 shadow-sm">
-                            <FileVideo size={24} strokeWidth={1.5} />
+                    <div className="py-24 text-center">
+                        <div className="size-16 bg-white border-3 border-[#1a1a2e] flex items-center justify-center text-[#888888] mx-auto mb-6 shadow-[3px_3px_0_#1a1a2e]">
+                            <FileVideo size={24} strokeWidth={2} />
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">Nenhum insight por aqui</h3>
-                        <p className="text-sm text-slate-500 max-w-sm mx-auto mb-8">
-                            Sua galeria está pronta para seu próximo vídeo. Comece colando um link do YouTube.
+                        <h3 className="font-['Press_Start_2P'] text-[10px] text-[#1a1a2e] mb-2 tracking-normal">INVENTARIO VAZIO</h3>
+                        <p className="font-['VT323'] text-xl text-[#888888] max-w-sm mx-auto mb-8">
+                            Processe um video para gerar conteudo.
                         </p>
                         <Button
                             onClick={() => window.location.href = "/"}
                             size="lg"
-                            className="rounded-xl px-8"
+                            variant="primary"
                         >
-                            <Plus size={16} className="mr-2" />
-                            Criar Primeiro Resumo
+                            <Plus size={14} strokeWidth={2.5} />
+                            NOVO CONTEUDO
                         </Button>
-                    </motion.div>
+                    </div>
                 ) : (
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         <AnimatePresence mode="popLayout">
                             {filteredVideos.map((video) => (
-                                video.status === 'processing' ? (
+                                video.status === 'processing' || video.status === 'queued' ? (
                                     <ProcessingCard key={video.id} video={video} />
                                 ) : (
                                     <SummaryCard
@@ -244,9 +237,9 @@ export default function ResumosPage() {
                     isOpen={!!videoToDelete}
                     onClose={() => setVideoToDelete(null)}
                     onConfirm={() => videoToDelete && handleDelete(videoToDelete)}
-                    title="Excluir Resumo?"
-                    message="Deseja mover este resumo para a lixeira? Ele poderá ser restaurado em até 5 dias."
-                    confirmText="Mover para Lixeira"
+                    title="EXCLUIR CONTEUDO?"
+                    message="Deseja mover este item para o abismo? Ele expirara em ate 5 dias."
+                    confirmText="ENVIAR AO ABISMO"
                     variant="danger"
                 />
             </div>

@@ -1,5 +1,5 @@
 import logging
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from sqlalchemy.orm import Session
 from domain.summary.schemas import VideoListResponse, VideoResponse, DeleteResponse
 from domain.summary.models import Video as VideoModel
@@ -50,7 +50,7 @@ async def restore_video(
     current_user: User = Depends(get_current_user)
 ):
     video_service = VideoService(db)
-    restored = video_service.restore_video(video_id)
+    restored = video_service.restore_video(video_id, user_id=current_user.id)
     if not restored:
         raise HTTPException(status_code=404, detail="Video not found in trash")
     

@@ -1,13 +1,13 @@
-import asyncio
 import logging
 import os
 import random
 import re
 from io import BytesIO
 from typing import Optional
-from datetime import datetime
-from fastapi import APIRouter, HTTPException, Depends, Header
+from datetime import datetime, timezone
+from fastapi import APIRouter, HTTPException, Depends, Header, Query
 from fastapi.responses import StreamingResponse
+from sqlalchemy import func as sa_func
 from sqlalchemy.orm import Session
 from domain.summary.schemas import (
     VideoSummarizeRequest,
@@ -16,6 +16,9 @@ from domain.summary.schemas import (
     ProgressResponse,
     ProcessingStatusResponse,
     InternalProgressUpdateRequest,
+    InternalCompleteRequest,
+    InternalFlashcardCompleteRequest,
+    InternalQuizCompleteRequest,
     FlashcardResponse,
     FlashcardListResponse,
     ShareVideoRequest,
@@ -46,16 +49,10 @@ from modules.auth.router import get_current_user
 from services.video_service import VideoService, extract_video_id
 from services.share_service import build_summary_pdf_bytes, send_summary_pdf_email
 import tempfile
-from .tasks import (
-    _call_ia_service,
-    _generate_flashcards_task,
-    _generate_study_task,
-    pipeline_lock,
-    pipeline_in_progress,
-    flashcard_generation_lock,
-    flashcard_generation_in_progress,
-    study_generation_lock,
-    study_generation_in_progress,
+from core.rabbitmq import (
+    publish_video_processing,
+    publish_flashcard_generation,
+    publish_quiz_generation,
 )
 
 logger = logging.getLogger(__name__)
@@ -73,6 +70,7 @@ def _humanize_stage(stage: str) -> str:
         "error": "Erro no processamento",
         "failed": "Erro no processamento",
         "waiting": "Aguardando processamento...",
+        "queued": "Aguardando processamento...",
     }
     return mapping.get(stage, "Processando...")
 
@@ -111,7 +109,7 @@ def _update_flashcard_state(
     state.current_stage = stage
     state.message = message
     state.error_message = error_message
-    state.updated_at = datetime.utcnow()
+    state.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(state)
     return state
@@ -144,7 +142,7 @@ async def summarize_video(
     if existing:
         if current_user and existing.user_id != current_user.id:
             raise HTTPException(status_code=403, detail="Not authorized")
-        if existing.status == "processing":
+        if existing.status in ("processing", "queued"):
             return VideoResponse.from_orm(existing)
         return VideoResponse.from_orm(existing)
 
@@ -154,12 +152,7 @@ async def summarize_video(
         user_id=current_user.id if current_user else None
     )
 
-    async with pipeline_lock:
-        if video_id in pipeline_in_progress:
-            return VideoResponse.from_orm(video)
-        pipeline_in_progress.add(video_id)
-
-    asyncio.create_task(_call_ia_service(video_id, request.url))
+    await publish_video_processing(video_id, request.url)
 
     return VideoResponse.from_orm(video)
 
@@ -167,16 +160,20 @@ async def summarize_video(
 @router.get("/videos", response_model=VideoListResponse)
 async def list_videos(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
 ):
-    video_service = VideoService(db)
+    total = db.query(sa_func.count(VideoModel.id)).filter(
+        VideoModel.user_id == current_user.id
+    ).scalar()
     videos = db.query(VideoModel).filter(
         VideoModel.user_id == current_user.id
-    ).order_by(VideoModel.created_at.desc()).all()
+    ).order_by(VideoModel.created_at.desc()).offset((page - 1) * page_size).limit(page_size).all()
     
     return VideoListResponse(
         videos=[VideoResponse.from_orm(v) for v in videos],
-        count=len(videos)
+        count=total
     )
 
 
@@ -234,6 +231,10 @@ async def get_user_stats(
 
     weekly_goal = 12
     weekly_progress_pct = min(100.0, (current_week_total / weekly_goal) * 100)
+
+    xp = current_user.xp or 0
+    level = current_user.level or 1
+    xp_to_next = level * 100
         
     return UserStatsResponse(
         total_videos=total_videos,
@@ -245,6 +246,9 @@ async def get_user_stats(
         week_growth_pct=week_growth_pct,
         weekly_goal=weekly_goal,
         weekly_progress_pct=weekly_progress_pct,
+        xp=xp,
+        level=level,
+        xp_to_next=xp_to_next,
     )
 
 
@@ -332,6 +336,159 @@ async def internal_update_video_progress(
     )
 
 
+@router.post("/internal/videos/{video_id}/complete", include_in_schema=False)
+async def internal_complete_video(
+    video_id: str,
+    payload: InternalCompleteRequest,
+    db: Session = Depends(get_db),
+    x_internal_token: str = Header(default="", alias="X-Internal-Token"),
+):
+    settings = get_settings()
+    if x_internal_token != settings.internal_service_token:
+        raise HTTPException(status_code=401, detail="Invalid internal token")
+
+    video_service = VideoService(db)
+    video = video_service.get_video_by_id(video_id)
+    if not video:
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    if payload.status == "failed":
+        video_service.update_processing_state(
+            video_id,
+            status="failed",
+            progress=100,
+            stage="error",
+            message="Falha no processamento",
+        )
+        return {"status": "failed", "video_id": video_id}
+
+    video_service.update_video(
+        video_id,
+        title=payload.title,
+        duration=payload.duration,
+        summary=payload.summary,
+        status="completed",
+        progress=100,
+    )
+    logger.info(f"[{video_id}] Video processing completed via queue consumer")
+
+    if video.user_id:
+        from domain.auth.models import User
+        user = db.query(User).filter(User.id == video.user_id).first()
+        if user:
+            xp_gain = max(10, int(payload.duration / 60) * 10) if payload.duration else 10
+            user.xp = (user.xp or 0) + xp_gain
+            user.level = max(1, (user.xp // 100) + 1)
+            db.commit()
+            logger.info(f"User {user.id} gained {xp_gain} XP for video {video_id} (total: {user.xp}, level: {user.level})")
+
+            prefs = getattr(user, "preferences", None) or {}
+            if isinstance(prefs, dict) and prefs.get("auto_flashcards"):
+                logger.info(f"Auto-generating flashcards for video {video_id}")
+                await publish_flashcard_generation(video_id, payload.summary, payload.duration)
+
+    return {"status": "completed", "video_id": video_id}
+
+
+@router.post("/internal/videos/{video_id}/flashcards/complete", include_in_schema=False)
+async def internal_flashcards_complete(
+    video_id: str,
+    payload: InternalFlashcardCompleteRequest,
+    db: Session = Depends(get_db),
+    x_internal_token: str = Header(default="", alias="X-Internal-Token"),
+):
+    settings = get_settings()
+    if x_internal_token != settings.internal_service_token:
+        raise HTTPException(status_code=401, detail="Invalid internal token")
+
+    video = db.query(VideoModel).filter(VideoModel.id == video_id).first()
+    if not video:
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    for card in payload.flashcards:
+        question = (card.question or "").strip()
+        answer = (card.answer or "").strip()
+        if not question or not answer:
+            continue
+        db.add(FlashcardModel(video_id=video_id, question=question, answer=answer, viewed=False))
+    db.commit()
+
+    _update_flashcard_state(
+        db, video_id,
+        status="completed", progress=100, stage="completed",
+        message="Flashcards prontos.",
+    )
+    logger.info(f"[{video_id}] Flashcards saved ({len(payload.flashcards)} cards)")
+
+    study_state = db.query(VideoStudyStatus).filter(
+        VideoStudyStatus.video_id == video_id,
+        VideoStudyStatus.status == "generating",
+        VideoStudyStatus.flashcards_status == "pending",
+    ).first()
+    if study_state:
+        study_state.flashcards_status = "completed"
+        db.commit()
+
+        summary = (video.summary or "").strip()
+        if summary:
+            existing_quiz = db.query(QuizQuestionModel).filter(
+                QuizQuestionModel.video_id == video_id
+            ).first()
+            if not existing_quiz:
+                duration_minutes = video.duration / 60.0
+                await publish_quiz_generation(video_id, summary, duration_minutes)
+            else:
+                study_state.quiz_status = "completed"
+                study_state.status = "completed"
+                study_state.completed_at = datetime.now(timezone.utc)
+                db.commit()
+
+    return {"status": "completed", "video_id": video_id}
+
+
+@router.post("/internal/videos/{video_id}/quiz/complete", include_in_schema=False)
+async def internal_quiz_complete(
+    video_id: str,
+    payload: InternalQuizCompleteRequest,
+    db: Session = Depends(get_db),
+    x_internal_token: str = Header(default="", alias="X-Internal-Token"),
+):
+    settings = get_settings()
+    if x_internal_token != settings.internal_service_token:
+        raise HTTPException(status_code=401, detail="Invalid internal token")
+
+    video = db.query(VideoModel).filter(VideoModel.id == video_id).first()
+    if not video:
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    for q in payload.questions:
+        statement = (q.statement_text or "").strip()
+        explanation = (q.explanation or "").strip()
+        if not statement or not explanation or not isinstance(q.correct_answer, bool):
+            continue
+        db.add(QuizQuestionModel(
+            video_id=video_id,
+            statement_text=statement,
+            correct_answer=q.correct_answer,
+            explanation=explanation,
+        ))
+    db.commit()
+    logger.info(f"[{video_id}] Quiz saved ({len(payload.questions)} questions)")
+
+    study_state = db.query(VideoStudyStatus).filter(
+        VideoStudyStatus.video_id == video_id,
+        VideoStudyStatus.status == "generating",
+    ).first()
+    if study_state:
+        study_state.quiz_status = "completed"
+        if study_state.flashcards_status == "completed":
+            study_state.status = "completed"
+            study_state.completed_at = datetime.now(timezone.utc)
+        db.commit()
+
+    return {"status": "completed", "video_id": video_id}
+
+
 @router.post("/videos/{video_id}/flashcards", response_model=ProcessingStatusResponse)
 async def generate_video_flashcards(
     video_id: str,
@@ -367,10 +524,6 @@ async def generate_video_flashcards(
 
     current_state = _get_or_create_flashcard_state(db, video_id)
     if current_state.flashcard_status == "generating":
-        async with flashcard_generation_lock:
-            if video_id not in flashcard_generation_in_progress:
-                flashcard_generation_in_progress.add(video_id)
-                asyncio.create_task(_generate_flashcards_task(video_id))
         return ProcessingStatusResponse(
             entity_id=video_id,
             status="generating",
@@ -389,10 +542,7 @@ async def generate_video_flashcards(
         error_message=None,
     )
 
-    async with flashcard_generation_lock:
-        if video_id not in flashcard_generation_in_progress:
-            flashcard_generation_in_progress.add(video_id)
-            asyncio.create_task(_generate_flashcards_task(video_id))
+    await publish_flashcard_generation(video_id, summary, video.duration)
 
     return ProcessingStatusResponse(
         entity_id=video_id,
@@ -484,6 +634,8 @@ async def mark_flashcard_viewed(
 
     if not flashcard.viewed:
         flashcard.viewed = True
+        current_user.xp = (current_user.xp or 0) + 5
+        current_user.level = max(1, (current_user.xp // 100) + 1)
         db.commit()
         db.refresh(flashcard)
 
@@ -618,7 +770,7 @@ async def restore_video(
     current_user: User = Depends(get_current_user)
 ):
     video_service = VideoService(db)
-    restored = video_service.restore_video(video_id)
+    restored = video_service.restore_video(video_id, user_id=current_user.id)
     if not restored:
         raise HTTPException(status_code=404, detail="Video not found in trash")
     
@@ -670,19 +822,34 @@ async def generate_study(
     state.quiz_status = "pending"
     state.error_message = None
     state.completed_at = None
-    state.started_at = datetime.utcnow()
+    state.started_at = datetime.now(timezone.utc)
     db.commit()
 
-    async with study_generation_lock:
-        if video_id not in study_generation_in_progress:
-            study_generation_in_progress.add(video_id)
-            asyncio.create_task(_generate_study_task(video_id))
+    existing_flashcards = db.query(FlashcardModel).filter(
+        FlashcardModel.video_id == video_id
+    ).first()
+
+    if existing_flashcards:
+        state.flashcards_status = "completed"
+        existing_quiz = db.query(QuizQuestionModel).filter(
+            QuizQuestionModel.video_id == video_id
+        ).first()
+        if existing_quiz:
+            state.quiz_status = "completed"
+            state.status = "completed"
+            state.completed_at = datetime.now(timezone.utc)
+        else:
+            duration_minutes = video.duration / 60.0
+            await publish_quiz_generation(video_id, summary, duration_minutes)
+        db.commit()
+    else:
+        await publish_flashcard_generation(video_id, summary, video.duration)
 
     return StudyStatusResponse(
         entity_id=video_id,
-        status="generating",
-        flashcards_status="pending",
-        quiz_status="pending",
+        status=state.status,
+        flashcards_status=state.flashcards_status,
+        quiz_status=state.quiz_status,
     )
 
 
@@ -841,6 +1008,43 @@ async def submit_quiz_attempt(
     attempt.score_percentage = score_percentage
     attempt.correct_count = correct_count
     attempt.incorrect_count = incorrect_count
+
+    # XP do quiz: apenas por novas perguntas acertadas
+    total_questions = db.query(QuizQuestionModel).filter(QuizQuestionModel.video_id == video_id).count()
+    previously_correct = set()
+    if total_questions > 0:
+        previous_correct_rows = (
+            db.query(QuizAttemptAnswerModel.quiz_question_id)
+            .join(QuizAttemptModel)
+            .filter(
+                QuizAttemptModel.video_id == video_id,
+                QuizAttemptModel.user_id == current_user.id,
+                QuizAttemptAnswerModel.is_correct == True,
+            )
+            .distinct()
+            .all()
+        )
+        previously_correct = {row[0] for row in previous_correct_rows}
+
+    new_correct_ids = set()
+    for detail in details:
+        if detail.is_correct and detail.question_id not in previously_correct:
+            new_correct_ids.add(detail.question_id)
+
+    if new_correct_ids:
+        xp_gain = len(new_correct_ids) * 10
+        current_user.xp = (current_user.xp or 0) + xp_gain
+        current_user.level = max(1, (current_user.xp // 100) + 1)
+        logger.info(f"User {current_user.id} gained {xp_gain} XP from quiz ({len(new_correct_ids)} new correct)")
+
+    # Bônus por completar TODAS as perguntas (uma única vez na vida)
+    all_correct_ids = previously_correct | new_correct_ids
+    if total_questions > 0 and len(previously_correct) < total_questions and len(all_correct_ids) >= total_questions:
+        bonus_xp = 50
+        current_user.xp = (current_user.xp or 0) + bonus_xp
+        current_user.level = max(1, (current_user.xp // 100) + 1)
+        logger.info(f"User {current_user.id} gained {bonus_xp} XP bonus for completing all quiz questions for video {video_id}")
+
     db.commit()
 
     return QuizSubmitResponse(

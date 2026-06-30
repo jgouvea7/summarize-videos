@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Dashboard (unauthenticated)", () => {
   test("should redirect to landing when not authenticated", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("text=Aprenda em minutos")).toBeVisible();
+    await expect(page.locator("text=Transforme vídeos em")).toBeVisible();
   });
 });
 
@@ -82,13 +82,13 @@ test.describe("Dashboard (authenticated)", () => {
 
   test("should show dashboard with user greeting", async ({ page }) => {
     await expect(page.locator("text=Olá, Teste")).toBeVisible();
-    await expect(page.locator("text=Seu hub de inteligência visual está pronto.")).toBeVisible();
+    await expect(page.locator("text=O que vamos aprender hoje?")).toBeVisible();
   });
 
   test("should show stats cards", async ({ page }) => {
     await expect(page.locator("text=Vídeos processados")).toBeVisible();
     await expect(page.locator("text=Tempo economizado")).toBeVisible();
-    await expect(page.locator("text=Conteúdo analisado")).toBeVisible();
+    await expect(page.locator("text=Metas batidas")).toBeVisible();
   });
 
   test("should show weekly activity section", async ({ page }) => {
@@ -97,13 +97,13 @@ test.describe("Dashboard (authenticated)", () => {
   });
 
   test("should show summarize input form", async ({ page }) => {
-    await expect(page.locator("text=O que vamos resumir agora?")).toBeVisible();
+    await expect(page.locator("text=O que vamos aprender hoje?")).toBeVisible();
     await expect(page.locator('input[type="text"]')).toBeVisible();
     await expect(page.locator("text=Analisar")).toBeVisible();
   });
 
   test("should show expert tips", async ({ page }) => {
-    await expect(page.locator("text=Dicas de Especialista")).toBeVisible();
+    await expect(page.locator("text=Missões Diárias")).toBeVisible();
     await expect(page.locator("text=Foco na Densidade")).toBeVisible();
     await expect(page.locator("text=Ação Imediata")).toBeVisible();
     await expect(page.locator("text=Ciclos de Revisão")).toBeVisible();

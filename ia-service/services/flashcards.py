@@ -7,8 +7,7 @@ import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig, pipeline
 
 
-MODEL_NAME = "mistralai/Ministral-3-3B-Instruct-2512"
-HF_HOME = os.getenv("HF_HOME", "/root/.cache/huggingface")
+MODEL_NAME = "mistralai/Mistral-7B-Instruct-v0.3"
 
 DEFAULT_BATCH_SIZE = 8
 MAX_NEW_TOKENS = 400
@@ -18,7 +17,6 @@ tokenizer = None
 flashcard_generator = None
 
 
-# ================= GPU OPT =================
 
 def enable_gpu_optimizations():
     if torch.cuda.is_available():
@@ -44,7 +42,6 @@ def load_model():
 
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_NAME,
-        cache_dir=HF_HOME,
         local_files_only=True,
     )
 
@@ -52,7 +49,6 @@ def load_model():
         MODEL_NAME,
         device_map="cuda",
         quantization_config=quantization_config,
-        cache_dir=HF_HOME,
         local_files_only=True,
     )
 
@@ -75,7 +71,6 @@ def model_context():
         gc.collect()
 
 
-# ================= HELPERS =================
 
 def _flashcard_count_from_duration(duration_seconds: float) -> int:
     minutes = duration_seconds / 60.0
@@ -141,7 +136,6 @@ def _fallback_flashcards(summary: str, target_count: int) -> list[dict]:
     return cards
 
 
-# ================= BATCH FLASHCARDS =================
 
 def generate_flashcards_batch(
     summaries: list[str],
@@ -223,8 +217,6 @@ def generate_flashcards_batch(
 
     return all_results
 
-
-# ================= SINGLE WRAPPER =================
 
 def generate_flashcards_from_summary(summary: str, duration_seconds: float) -> list[dict]:
     results = generate_flashcards_batch(

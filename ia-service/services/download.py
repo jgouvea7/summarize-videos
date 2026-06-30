@@ -1,16 +1,18 @@
 import os
 import re
+import time
+import logging
 import subprocess
 import yt_dlp
 
+logger = logging.getLogger("ia-service.download")
+
 
 def sanitize(name: str) -> str:
-    """Remove invalid filesystem characters from a string."""
     return re.sub(r'[\\/*?:"<>|]', "", name)
 
 
 def get_audio_duration(audio_path: str) -> float:
-    """Get the duration of an audio file in seconds using ffprobe."""
     result = subprocess.run(
         [
             "ffprobe", "-i", audio_path, "-show_entries", "format=duration",

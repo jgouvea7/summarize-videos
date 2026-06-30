@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Trash Page (unauthenticated)", () => {
   test("should redirect to landing", async ({ page }) => {
     await page.goto("/trash");
-    await expect(page.locator("text=Aprenda em minutos")).toBeVisible();
+    await expect(page.locator("text=Transforme vídeos em")).toBeVisible();
   });
 });
 
