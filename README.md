@@ -27,7 +27,7 @@ Plataforma de aprendizado com IA e gamificação RPG. Transforme vídeos do YouT
 ### 1. Clone o repositório
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/jgouvea7/grimoire
 cd grimoire
 ```
 
